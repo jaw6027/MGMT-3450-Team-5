@@ -40,7 +40,7 @@ test("spa home loads local photography, navigation, and all editorial sections",
   expect(errors).toEqual([]);
 });
 
-test("ritual details lead to a validated appointment request and manual confirmation", async ({
+test("ritual details lead to a validated, confirmed appointment", async ({
   page,
 }) => {
   await page.goto("/");
@@ -55,7 +55,7 @@ test("ritual details lead to a validated appointment request and manual confirma
   await expect(planner.getByRole("combobox", {name:"Service", exact:true})).toHaveValue(
     "Salt Cave Therapy Session",
   );
-  await page.getByRole("button", { name: "Prepare my request" }).click();
+  await page.getByRole("button", { name: "Confirm booking" }).click();
   await expect(planner).toBeVisible();
   expect(
     await page
@@ -69,24 +69,17 @@ test("ritual details lead to a validated appointment request and manual confirma
   const date = new Date();
   date.setDate(date.getDate() + 7);
   const future = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  await page.getByLabel("Preferred date").fill(future);
-  await page.getByLabel("Preferred time").fill("14:30");
-  await page.getByRole("button", { name: "Prepare my request" }).click();
+  await page.getByLabel("Appointment date").fill(future);
+  await page.getByLabel("Appointment time").fill("14:30");
+  await page.getByRole("button", { name: "Confirm booking" }).click();
   await expect(
-    page.getByRole("heading", { name: "Your moment, in the making." }),
+    page.getByRole("heading", { name: "Your appointment is booked!" }),
   ).toBeVisible();
-  const request = page.getByLabel("Your appointment request");
-  await expect(request).toHaveValue(/Avery <Test>/);
-  await expect(request).toHaveValue(/Salt Cave Therapy Session/);
-  await expect(request).toHaveValue(/2:30|14:30/);
-  await expect(page.getByRole("dialog")).toContainText(
-    "confirmed only when our team replies",
-  );
-  await page.getByRole("button", { name: /^copy my request$/i }).click();
-  await expect(page.locator(".copy-status")).toContainText(/Copied|selected/);
-  await expect(
-    page.getByRole("link", { name: /Continue on Instagram/i }),
-  ).toHaveAttribute("href", "https://www.instagram.com/saltglow661/");
+  const receipt = page.getByRole("dialog");
+  await expect(receipt).toContainText("Salt Cave Therapy Session");
+  await expect(receipt).toContainText(/2:30|14:30/);
+  await expect(receipt).toContainText("our manager will contact you directly");
+  await expect(receipt.getByText("Booking reference")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
 });
@@ -131,28 +124,36 @@ async function fillAppointment(page, service = 'Private Shopping Experience') {
   await dialog.getByLabel('Email', { exact:true }).fill('taylor@example.com');
   await dialog.getByRole('combobox', { name:'Service', exact:true }).selectOption(service);
   const date = new Date(); date.setDate(date.getDate()+7);
-  await dialog.getByLabel('Preferred date').fill(`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`);
-  await dialog.getByLabel('Preferred time').fill('11:15');
+  await dialog.getByLabel('Appointment date').fill(`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`);
+  await dialog.getByLabel('Appointment time').fill('11:15');
   return dialog;
 }
 
-test('shopping notes and a standing schedule are included with customer contact details', async ({page}) => {
+test('shopping notes and a standing schedule are included with customer contact details', async ({page, request}) => {
   await page.setViewportSize({width:390,height:844});
   const dialog=await fillAppointment(page);
   const notes=dialog.getByLabel('Occasion or style you’re shopping for');
   await expect(notes).toBeVisible();
-  await dialog.getByRole('button',{name:'Prepare my request'}).click();
+  await dialog.getByRole('button',{name:'Confirm booking'}).click();
   await expect(notes).toBeFocused();
   await notes.fill('Wedding guest outfit; neutral colors and relaxed tailoring.');
   await dialog.getByRole('checkbox',{name:'Make this a standing appointment'}).check();
   await dialog.getByRole('combobox', { name:'How often?', exact:true }).selectOption('fortnightly');
   expect(await dialog.evaluate(el=>el.scrollWidth <= el.clientWidth)).toBe(true);
-  await dialog.getByRole('button',{name:'Prepare my request'}).click();
-  const request=page.getByLabel('Your appointment request');
-  for(const value of ['Taylor','Morgan','+1 (661) 555-0123','taylor@example.com','Private Shopping Experience','11:15','Every two weeks','Wedding guest outfit']) expect(await request.inputValue()).toContain(value);
+  await dialog.getByRole('button',{name:'Confirm booking'}).click();
+  await expect(page.getByRole("heading", { name: "Your appointment is booked!" })).toBeVisible();
+  await expect(page.locator("[data-confirmed-schedule]")).toHaveText("Every two weeks");
+  const reference = await page.locator("[data-confirmed-reference]").textContent();
+  expect((await request.get("/manager/bookings")).status()).toBe(401);
+  const bookings = await managerBookings(request);
+  const row = bookings.split("</tr>").find(row => row.includes(reference));
+  for (const value of ["Taylor Morgan", "+1 (661) 555-0123", "taylor@example.com", "Private Shopping Experience", "11:15", "Every two weeks", "Wedding guest outfit"]) {
+    expect(row).toContain(value);
+  }
+
 });
 
-test('switching services removes shopping notes, and turning off standing visits excludes recurrence', async ({page}) => {
+test('switching services removes shopping notes, and turning off standing visits excludes recurrence', async ({page, request}) => {
   const dialog=await fillAppointment(page);
   await dialog.getByLabel('Occasion or style you’re shopping for').fill('Private style preference');
   await dialog.getByRole('checkbox',{name:'Make this a standing appointment'}).check();
@@ -162,11 +163,38 @@ test('switching services removes shopping notes, and turning off standing visits
   await dialog.getByRole('combobox', { name:'Service', exact:true }).selectOption('LightStim Red Light Therapy Session');
   await expect(dialog.getByLabel('Occasion or style you’re shopping for')).toBeHidden();
   await dialog.getByLabel('Phone number', { exact:true }).fill('not a phone');
-  await dialog.getByRole('button',{name:'Prepare my request'}).click();
+  await dialog.getByRole('button',{name:'Confirm booking'}).click();
   await expect(dialog.getByLabel('Phone number', { exact:true })).toBeFocused();
   await dialog.getByLabel('Phone number', { exact:true }).fill('6615550123');
-  await dialog.getByRole('button',{name:'Prepare my request'}).click();
-  const request=page.getByLabel('Your appointment request');
-  await expect(request).toHaveValue(/one-time appointment/);
-  await expect(request).not.toHaveValue(/Private style preference|Every month/);
+  await dialog.getByRole('button',{name:'Confirm booking'}).click();
+  await expect(page.locator("[data-confirmed-schedule]")).toHaveText("One-time appointment");
+  const reference = await page.locator("[data-confirmed-reference]").textContent();
+  const row = (await managerBookings(request)).split("</tr>").find(row => row.includes(reference));
+  expect(row).toContain("LightStim Red Light Therapy Session");
+  expect(row).not.toMatch(/Private style preference|Every month/);
+});
+
+async function managerBookings(request) {
+  const authorization = "Basic " + Buffer.from("manager:test-manager-password").toString("base64");
+  const response = await request.get("/manager/bookings", { headers: { authorization } });
+  expect(response.ok()).toBe(true);
+  return response.text();
+}
+
+test("a lost confirmation can be retried without booking twice", async ({ page, request }) => {
+  const dialog = await fillAppointment(page, "Salt Cave Therapy Session");
+  const email = "retry@example.com";
+  await dialog.getByLabel("Email", { exact: true }).fill(email);
+  await page.route("**/api/bookings", async route => {
+    expect((await route.fetch()).ok()).toBe(true);
+    await route.abort();
+  }, { times: 1 });
+
+  await dialog.getByRole("button", { name: "Confirm booking" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("We couldn’t confirm your booking.");
+  await expect(dialog.getByLabel("Email", { exact: true })).toHaveValue(email);
+  await dialog.getByRole("button", { name: "Confirm booking" }).click();
+  await expect(page.getByRole("heading", { name: "Your appointment is booked!" })).toBeVisible();
+  const bookings = await managerBookings(request);
+  expect(bookings.split(email)).toHaveLength(2);
 });

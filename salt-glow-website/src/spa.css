@@ -864,8 +864,7 @@ dialog[open] {
   margin: 20px 0 25px;
   line-height: 1.9;
 }
-form label,
-.request-label {
+form label {
   font-size: 11px;
   display: flex;
   flex-direction: column;
@@ -912,22 +911,23 @@ form > .button {
   margin-bottom: 22px;
   color: var(--gold);
 }
-.booking-dialog #copy-request,
-.instagram-continue {
+.booking-dialog #booking-done {
   width: 100%;
-  margin-top: 4px;
 }
-.instagram-continue {
-  margin-top: 12px;
+.booking-receipt {
+  margin: 0 0 22px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
 }
-.copy-status {
-  font-size: 11px;
-  min-height: 22px;
-  margin: 13px 0;
-  color: #6a7055;
+.booking-receipt dt {
+  font-weight: 700;
 }
-.booking-dialog #plan-again {
-  font-size: 8px;
+.booking-receipt dd {
+  margin: 4px 0 12px;
+}
+#booking-status {
+  color: #873929;
+  font-size: 13px;
 }
 .ritual-dialog {
   padding: 0;
@@ -1646,16 +1646,6 @@ form > .button {
 .confirmation-sun svg {
   width: 100%;
   height: 100%;
-}
-.instagram-continue {
-  display: flex;
-  margin-top: 12px;
-}
-.copy-status {
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 13px;
-  margin-bottom: 16px;
 }
 .eyebrow {
   color: #806a46;

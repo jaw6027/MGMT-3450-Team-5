@@ -4,7 +4,7 @@ This standalone website is separate from the existing customer studio at the rep
 
 ## Run locally
 
-Requires Node.js 20.19+ or 22.12+ (validated with Node 24).
+Requires Node.js 22.13+ (use Node 24 for deployment).
 
 ```sh
 cd salt-glow-website
@@ -19,7 +19,7 @@ npm run build
 npm run preview -- --port 4174
 ```
 
-Build output is in this folder's `dist/`. Relative asset paths support static hosting under a project path.
+Build output is in this folder's `dist/`. The development and preview servers save test bookings in memory. Restarting either server clears those bookings.
 
 ## Verify
 
@@ -34,7 +34,7 @@ With system Chromium available:
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm test
 ```
 
-Tests start their own server on port 5190 and cover navigation, images, service details, contact fields, appointment requests, standing appointments, shopping notes, and responsive layouts.
+Tests start their own server on port 5190 and cover navigation, images, service details, contact fields, confirmed bookings, manager access, retry handling, standing appointments, shopping notes, and responsive layouts.
 
 ## Downloadable preview
 
@@ -42,13 +42,19 @@ Tests start their own server on port 5190 and cover navigation, images, service 
 node scripts/export-preview.mjs
 ```
 
-Open the generated `salt-glow-preview.html` in your browser. Images, fonts, styling, and interactions are embedded. Pass a destination filename to export elsewhere. Generated previews are ignored by Git.
+Open the generated `salt-glow-preview.html` in your browser. Images, fonts, styling, and interactions are embedded. The booking form runs as a demo and shows a preview receipt. Pass a destination filename to export elsewhere. Generated previews are ignored by Git.
 
-## Appointment requests
+## Confirmed appointments
 
-Visitors enter first and last name, phone, email, service, and preferred date and time. They can request a standing appointment and add occasion/style notes for private shopping. The form prepares text for visitors to copy and manually send to @saltglow661 on Instagram.
+Visitors enter their contact details, service, appointment date and time in Pacific Time, and any standing schedule or private shopping notes. The website displays a confirmation and booking reference after saving the record. If a booking needs to change, the manager contacts the customer by phone or email.
 
-No backend or live availability calendar is connected. Nothing is automatically sent, stored in a database, or reserved. Services, pricing, availability, and recurring schedules require confirmation by the business. Details remain in browser memory until the visitor chooses to share them.
+### Run the booking website
+
+Run `npm ci` and `npm run build` inside `salt-glow-website/`. Set `BOOKING_MANAGER_PASSWORD` to a strong password through the hosting environment, then start the server with `npm start`. The default listener is `127.0.0.1:4174`, configurable with `HOST` and `PORT`. Serve it at the root of an HTTPS site using the hosting provider’s HTTPS proxy.
+
+Mount persistent storage and set `BOOKING_DATABASE` to an absolute file path on that volume. The default local path is `.bookings/appointments.sqlite`. Host the website and its booking API together. A static export can demonstrate booking but cannot accept real appointments.
+
+The manager opens `/manager/bookings` and signs in as `manager` using the configured password. The list includes customer contact details, services, dates, standing schedules, and shopping notes. It marks bookings that share a start time. The manager reviews the list for conflicts, including overlapping services and recurring visits, and contacts customers directly when changes are needed.
 
 ## Assets
 

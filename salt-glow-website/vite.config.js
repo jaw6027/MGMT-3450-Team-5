@@ -1,4 +1,15 @@
 import { defineConfig } from 'vite';
+import { createBookingHandler } from './server/bookings.js';
 
-// Relative asset URLs support GitHub Pages project sites and other static hosts.
-export default defineConfig({ base: './' });
+export default defineConfig({
+  base: './',
+  plugins: [{
+    name: 'salt-glow-bookings',
+    configureServer(server) {
+      server.middlewares.use(createBookingHandler({ managerPassword: process.env.BOOKING_MANAGER_PASSWORD }));
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(createBookingHandler({ managerPassword: process.env.BOOKING_MANAGER_PASSWORD }));
+    },
+  }],
+});

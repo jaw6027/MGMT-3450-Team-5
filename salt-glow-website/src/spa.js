@@ -1,4 +1,5 @@
 import "./spa.css";
+import { bookingClock, frequencies, isFutureBooking, services, shoppingService } from "./booking-details.js";
 
 // CSS background URLs must resolve from the page, including on project sites.
 const image = (name) => new URL(`${import.meta.env.BASE_URL}images/spa/${name}`, document.baseURI).href;
@@ -11,26 +12,6 @@ document.documentElement.style.setProperty(
   "--ritual-image",
   `url("${image("rituals.webp")}")`,
 );
-const services = [
-  {
-    title: "LightStim Red Light Therapy Session",
-    category: "LIGHT & UNWIND",
-    description: "Settle in for a quiet moment under the warm glow of LightStim red light.",
-    detail: "Make time for a LightStim Red Light Therapy Session in a calm, welcoming setting. Our team will explain the experience, answer your questions, and confirm session details before your appointment.",
-  },
-  {
-    title: "Salt Cave Therapy Session",
-    category: "SALT & STILLNESS",
-    description: "Step into a tranquil salt cave and give yourself permission to slow down.",
-    detail: "Take a peaceful pause with a Salt Cave Therapy Session. Relax in a salt-inspired environment, enjoy the softer pace, and ask our team what to expect and how to prepare for your visit.",
-  },
-  {
-    title: "Private Shopping Experience",
-    category: "DISCOVER & DELIGHT",
-    description: "Discover thoughtful finds with personal attention and time to explore at your own pace.",
-    detail: "Enjoy a Private Shopping Experience with personal attention from the Salt Glow team. Browse available clothing, accessories, and wellness-inspired finds in a relaxed setting. Ask us about current selections and appointment availability.",
-  },
-];
 
 document.querySelector("#app").innerHTML = `
 <a class="skip-link" href="#main">Skip to content</a>
@@ -50,17 +31,17 @@ document.querySelector("#app").innerHTML = `
   <section class="services section-wrap" id="services" aria-labelledby="services-title"><div class="section-top"><div><p class="eyebrow">CARE, CURATED FOR YOU</p><h2 id="services-title">Find your <em>ritual.</em></h2></div><p>However you choose to unwind,<br>there’s a moment here for you.</p></div><div class="service-grid">${services.map((s, i) => `<article class="service-card"><button class="service-image service-image-${i}" data-service="${i}" aria-label="Explore ${s.title}"><span class="service-number">0${i + 1}</span><span class="service-image-arrow">${arrow}</span></button><p class="eyebrow">${s.category}</p><h3><button class="service-title" data-service="${i}">${s.title}</button></h3><p class="service-description">${s.description}</p><button class="text-link" data-service="${i}">EXPLORE RITUAL ${arrow}</button></article>`).join("")}</div><p class="service-note">Your experience is personal. Our team will confirm current treatments and availability with you.</p></section>
   <section class="philosophy" id="philosophy"><div class="philosophy-image"><img src="${image("retreat.webp")}" alt="Natural stone, soft light, and a still pool in a tranquil spa concept" loading="lazy" width="1536" height="1024"><span class="image-label">INSPIRED BY NATURE. CENTERED ON YOU.</span></div><div class="philosophy-copy"><p class="eyebrow">THE SALT GLOW WAY</p><h2>Less rush.<br>More <em>ritual.</em></h2><p>Sometimes, the most restorative thing you can do is give yourself permission to pause.</p><p>Here, we’re inspired by the quiet beauty of nature. The warmth of stone. The softness of linen. The feeling of being cared for. Every detail invites you to be present.</p><a class="text-link" href="#contact">LET’S FIND YOUR MOMENT ${arrow}</a>${flower}</div></section>
   <section class="pause-note section-wrap"><span class="eyebrow">A GENTLE REMINDER</span><p>You don’t have to do more.<br>Sometimes, you just have to <em>be.</em></p><span class="small-star">✧</span></section>
-  <section class="contact section-wrap" id="contact"><div><p class="eyebrow">YOUR NEXT MOMENT STARTS HERE</p><h2>A little time.<br><em>Just for you.</em></h2><p>Let the world wait a little. We’d love to help you find your perfect pause.</p><button class="button button-brown" data-book>BOOK AN APPOINTMENT ${arrow}</button></div><div class="contact-details"><span class="little-sun">${logo}</span><h3>Let’s connect.</h3><p>Have a question, or planning your first visit?<br>Start a conversation with our team.</p><a class="text-link" href="https://www.instagram.com/saltglow661/" target="_blank" rel="noopener noreferrer">@SALTGLOW661 ${arrow}<span class="sr-only"> (opens in a new tab)</span></a><p class="contact-fine">Visits and treatment details are personally confirmed.</p></div></section>
+  <section class="contact section-wrap" id="contact"><div><p class="eyebrow">YOUR NEXT MOMENT STARTS HERE</p><h2>A little time.<br><em>Just for you.</em></h2><p>Let the world wait a little. We’d love to help you find your perfect pause.</p><button class="button button-brown" data-book>BOOK AN APPOINTMENT ${arrow}</button></div><div class="contact-details"><span class="little-sun">${logo}</span><h3>Let’s connect.</h3><p>Have a question, or planning your first visit?<br>Start a conversation with our team.</p><a class="text-link" href="https://www.instagram.com/saltglow661/" target="_blank" rel="noopener noreferrer">@SALTGLOW661 ${arrow}<span class="sr-only"> (opens in a new tab)</span></a><p class="contact-fine">Our manager will contact you directly if there’s a scheduling issue.</p></div></section>
 </main>
-<footer class="site-footer"><div class="footer-top"><a class="wordmark" href="#home" aria-label="Salt Glow home">${logo}</a><p>A softer pace. A warmer welcome.<br>A little more glow.</p><a class="back-top" href="#home">BACK TO TOP <span>↑</span></a></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} Salt Glow. All rights reserved.</span><span>Made for moments of wellbeing.</span></div><p class="concept-note">Spa imagery is illustrative. Please confirm services and availability with our team.</p></footer>
+<footer class="site-footer"><div class="footer-top"><a class="wordmark" href="#home" aria-label="Salt Glow home">${logo}</a><p>A softer pace. A warmer welcome.<br>A little more glow.</p><a class="back-top" href="#home">BACK TO TOP <span>↑</span></a></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} Salt Glow. All rights reserved.</span><span>Made for moments of wellbeing.</span></div><p class="concept-note">Spa imagery is illustrative. Contact our team with questions about services.</p></footer>
 <dialog class="booking-dialog" id="booking-dialog" aria-labelledby="booking-title"><button class="dialog-close" aria-label="Close appointment planner">×</button><div id="booking-content"></div></dialog>
 <dialog class="ritual-dialog" id="ritual-dialog" aria-labelledby="ritual-title"><button class="dialog-close" aria-label="Close ritual details">×</button><div id="ritual-content"></div></dialog>
 <div class="spa-toast" role="status" aria-live="polite"></div>`;
 
 const bookingDialog = document.querySelector("#booking-dialog");
 const ritualDialog = document.querySelector("#ritual-dialog");
-let appointmentText = "";
 const dialogTriggers = new WeakMap();
+const bookingAttempts = new WeakMap();
 function showDialog(dialog, trigger = document.activeElement) {
   dialogTriggers.set(dialog, trigger);
   dialog.showModal();
@@ -71,7 +52,7 @@ for (const dialog of [bookingDialog, ritualDialog]) {
     .querySelector(".dialog-close")
     .addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) {
+    if (e.target === dialog && !dialog.querySelector("form[aria-busy=true]")) {
       const r = dialog.getBoundingClientRect();
       if (
         e.clientX < r.left ||
@@ -89,10 +70,6 @@ for (const dialog of [bookingDialog, ritualDialog]) {
     }
   });
 }
-function localDate() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 function openBooking(service = "") {
   const trigger = ritualDialog.open
     ? dialogTriggers.get(ritualDialog)
@@ -101,7 +78,7 @@ function openBooking(service = "") {
   document.querySelector("#booking-content").innerHTML = `
     <p class="eyebrow">MAKE ROOM FOR YOU</p>
     <h2 id="booking-title">Plan your <em>pause.</em></h2>
-    <p class="dialog-intro">Choose your experience and preferred appointment. Our team will personally confirm availability, pricing, and any standing arrangement.</p>
+    <p class="dialog-intro">Choose your service and appointment time. If there’s a scheduling issue, our manager will contact you directly using the details you provide.</p>
     <form id="appointment-form">
       <fieldset class="booking-section"><legend>Your details</legend>
         <div class="form-row">
@@ -118,25 +95,26 @@ function openBooking(service = "") {
           <p class="field-help" id="shopping-help">Help us pull options before you arrive. If you’re unsure, let us know you’d like some inspiration.</p>
         </div>
         <div class="form-row">
-          <label for="booking-date">Preferred date<input id="booking-date" type="date" name="date" min="${localDate()}" required></label>
-          <label for="booking-time">Preferred time<input id="booking-time" type="time" name="time" required></label>
+          <label for="booking-date">Appointment date<input id="booking-date" type="date" name="date" min="${bookingClock().slice(0, 10)}" required></label>
+          <label for="booking-time">Appointment time<input id="booking-time" type="time" name="time" required></label>
         </div>
-        <p class="field-help">Choose the date and time you’d like to come in. Our team will confirm the opening with you.</p>
+        <p class="field-help">Appointment times are in Pacific Time.</p>
       </fieldset>
       <div class="standing-option">
         <label class="checkbox-label" for="standing-appointment"><input id="standing-appointment" type="checkbox" name="standing" aria-controls="standing-fields" aria-describedby="standing-help"><span>Make this a standing appointment</span></label>
-        <p class="field-help" id="standing-help">Request a recurring visit at your preferred time.</p>
+        <p class="field-help" id="standing-help">Book a recurring visit at the same time.</p>
         <div id="standing-fields" hidden>
-          <label for="booking-frequency">How often?<select id="booking-frequency" name="frequency" required disabled><option value="weekly">Every week</option><option value="fortnightly">Every two weeks</option><option value="four-weekly">Every four weeks</option><option value="monthly">Every month (same date)</option></select></label>
-          <p class="field-help">The date above is your first visit. Weekly visits repeat on the same weekday; monthly visits use the same date. Recurring appointments are arranged with our team.</p>
+          <label for="booking-frequency">How often?<select id="booking-frequency" name="frequency" required disabled>${Object.entries(frequencies).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>
+          <p class="field-help">The date above is your first visit. Our manager will contact you if any recurring visits need to change.</p>
         </div>
       </div>
-      <button class="button button-brown" type="submit">PREPARE MY REQUEST ${arrow}</button>
-      <p class="form-fine">All fields shown are required except the standing-appointment option. Your details stay in this form until you choose to copy and share them. This planner doesn’t send your request or reserve an appointment.</p>
+      <button class="button button-brown" type="submit">CONFIRM BOOKING ${arrow}</button>
+      <p class="form-fine">Salt Glow uses your contact details to manage your booking.</p>
+      <p id="booking-status" role="alert" hidden></p>
     </form>`;
   const form = document.querySelector("#appointment-form");
   const updateShopping = () => {
-    const isShopping = form.elements.service.value === "Private Shopping Experience";
+    const isShopping = form.elements.service.value === shoppingService;
     document.querySelector("#shopping-fields").hidden = !isShopping;
     form.elements.shoppingComments.disabled = !isShopping;
     form.elements.shoppingComments.required = isShopping;
@@ -151,12 +129,16 @@ function openBooking(service = "") {
   form.addEventListener("input", () => {
     for (const field of [form.elements.firstName, form.elements.lastName, form.elements.phone, form.elements.date, form.elements.time, form.elements.shoppingComments]) field.setCustomValidity("");
   });
-  form.addEventListener("submit", prepareRequest);
+  if (location.protocol === "file:") {
+    form.querySelector(".form-fine").textContent = "Preview only. No appointment will be booked and no details will be sent.";
+  }
+  form.addEventListener("submit", confirmBooking);
   showDialog(bookingDialog, trigger);
 }
-function prepareRequest(e) {
+async function confirmBooking(e) {
   e.preventDefault();
   const form = e.currentTarget;
+  if (form.getAttribute("aria-busy") === "true") return;
   for (const field of [form.elements.firstName, form.elements.lastName, form.elements.shoppingComments]) {
     if (!field.disabled && field.required && !field.value.trim()) {
       field.setCustomValidity("Please enter a response.");
@@ -170,55 +152,91 @@ function prepareRequest(e) {
     form.elements.phone.reportValidity();
     return;
   }
-  const requestedDateTime = new Date(`${form.elements.date.value}T${form.elements.time.value}`);
-  if (!Number.isFinite(requestedDateTime.getTime()) || requestedDateTime <= new Date()) {
+  if (!isFutureBooking(form.elements.date.value, form.elements.time.value)) {
     form.elements.time.setCustomValidity("Please choose a future date and time.");
     form.elements.time.reportValidity();
     return;
   }
-  const d = new FormData(form);
-  const date = requestedDateTime.toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric", year:"numeric" });
-  const time = requestedDateTime.toLocaleTimeString(undefined, { hour:"numeric", minute:"2-digit" });
-  const frequencies = { weekly:"Every week", fortnightly:"Every two weeks", "four-weekly":"Every four weeks", monthly:"Every month (same date)" };
-  const lines = [
-    "Hello Salt Glow! I’d love to request an appointment.",
-    `First name: ${d.get("firstName").trim()}`,
-    `Last name: ${d.get("lastName").trim()}`,
-    `Phone: ${d.get("phone").trim()}`,
-    `Email: ${d.get("email").trim()}`,
-    `Service: ${d.get("service")}`,
-    `Preferred date: ${date}`,
-    `Preferred time: ${time}`,
-  ];
-  lines.push(form.elements.standing.checked
-    ? `Standing appointment: ${frequencies[d.get("frequency")]}, starting ${date} at ${time}. Please confirm the recurring schedule.`
-    : "Standing appointment: No — one-time appointment.");
-  if (d.get("service") === "Private Shopping Experience") lines.push(`Shopping occasion or style: ${d.get("shoppingComments").trim()}`);
-  lines.push("Please confirm availability, pricing, and appointment details. Thank you!");
-  appointmentText = lines.join("\n");
-  document.querySelector("#booking-content").innerHTML =
-    `<span class="confirmation-sun">${logo}</span><p class="eyebrow">ONE STEP CLOSER TO STILLNESS</p><h2 id="booking-title">Your moment,<br><em>in the making.</em></h2><p class="dialog-intro">Your request is ready. Copy it below, then paste it into a message to <strong>@saltglow661</strong> on Instagram. Your visit is confirmed only when our team replies.</p><label class="request-label">Your appointment request<textarea id="request-text" rows="8" readonly></textarea></label><button class="button button-brown" id="copy-request">COPY MY REQUEST ${arrow}</button><a class="button button-outline instagram-continue" href="https://www.instagram.com/saltglow661/" target="_blank" rel="noopener noreferrer">CONTINUE ON INSTAGRAM ${arrow}<span class="sr-only"> (opens in a new tab)</span></a><p class="copy-status" role="status"></p><button class="text-link" id="plan-again">START A NEW REQUEST ${arrow}</button>`;
-  document.querySelector("#request-text").value = appointmentText;
-  document
-    .querySelector("#copy-request")
-    .addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(appointmentText);
-        document.querySelector(".copy-status").textContent =
-          "Copied. Paste your request into an Instagram message.";
-      } catch {
-        const textarea = document.querySelector("#request-text");
-        textarea.focus();
-        textarea.select();
-        document.querySelector(".copy-status").textContent =
-          "Your request is selected. Copy it, then paste it into Instagram.";
+  const details = Object.fromEntries(new FormData(form));
+  delete details.standing;
+  const signature = JSON.stringify(details);
+
+  const status = form.querySelector("#booking-status");
+  const submit = form.querySelector('button[type="submit"]');
+  status.hidden = true;
+  form.setAttribute("aria-busy", "true");
+  for (const control of form.querySelectorAll(":enabled")) {
+    if (control.matches("input, select, textarea, button")) {
+      control.disabled = true;
+      control.dataset.bookingSubmitting = "";
+    }
+  }
+  const preventClose = (event) => event.preventDefault();
+  const closeButton = bookingDialog.querySelector(".dialog-close");
+  closeButton.disabled = true;
+  bookingDialog.addEventListener("cancel", preventClose);
+  submit.textContent = "Confirming…";
+  try {
+    const preview = location.protocol === "file:";
+    let reference = "PREVIEW";
+    if (!preview) {
+      let attempt = bookingAttempts.get(form);
+      if (attempt?.signature !== signature) {
+        attempt = { id: crypto.randomUUID(), signature };
+        bookingAttempts.set(form, attempt);
       }
-    });
-  document.querySelector("#plan-again").addEventListener("click", () => {
-    bookingDialog.close();
-    openBooking();
-  });
-  document.querySelector("#copy-request").focus();
+      const response = await fetch(new URL("./api/bookings", document.baseURI), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...details, id: attempt.id }),
+      });
+      if (!response.ok) throw new Error("Booking could not be saved.");
+      const result = await response.json();
+      if (result.reference !== attempt.id) throw new Error("Booking receipt was missing.");
+      reference = result.reference;
+    }
+    showBookingConfirmation(details, reference, preview);
+  } catch {
+    status.textContent = "We couldn’t confirm your booking. Your details are still here. Please try again.";
+    status.hidden = false;
+  } finally {
+    form.removeAttribute("aria-busy");
+    for (const control of form.querySelectorAll("[data-booking-submitting]")) {
+      control.disabled = false;
+      delete control.dataset.bookingSubmitting;
+    }
+    submit.innerHTML = `CONFIRM BOOKING ${arrow}`;
+    closeButton.disabled = false;
+    bookingDialog.removeEventListener("cancel", preventClose);
+  }
+}
+
+function showBookingConfirmation({ service, date, time, frequency }, reference, preview) {
+  const heading = preview ? "Booking preview complete" : "Your appointment is booked!";
+  const message = preview
+    ? "This preview didn’t save or send an appointment."
+    : "If there’s a scheduling issue, our manager will contact you directly by phone or email.";
+  const content = bookingDialog.querySelector("#booking-content");
+  content.innerHTML = `<span class="confirmation-sun">${logo}</span>
+    <h2 id="booking-title" tabindex="-1">${heading}</h2>
+    <p class="dialog-intro">${message}</p>
+    <dl class="booking-receipt">
+      <dt>Service</dt><dd data-confirmed-service></dd>
+      <dt>When</dt><dd data-confirmed-time></dd>
+      <dt>Schedule</dt><dd data-confirmed-schedule></dd>
+      <dt>Booking reference</dt><dd data-confirmed-reference></dd>
+    </dl>
+    <button class="button button-brown" id="booking-done">DONE ${arrow}</button>`;
+  const appointment = new Date(`${date}T${time}:00Z`);
+  const formatted = new Intl.DateTimeFormat(undefined, {
+    dateStyle: "full", timeStyle: "short", timeZone: "UTC",
+  }).format(appointment);
+  content.querySelector("[data-confirmed-service]").textContent = service;
+  content.querySelector("[data-confirmed-time]").textContent = `${formatted} Pacific Time`;
+  content.querySelector("[data-confirmed-schedule]").textContent = frequencies[frequency] ?? "One-time appointment";
+  content.querySelector("[data-confirmed-reference]").textContent = reference;
+  content.querySelector("#booking-done").addEventListener("click", () => bookingDialog.close());
+  content.querySelector("#booking-title").focus();
 }
 document.querySelectorAll("[data-book]").forEach((b) =>
   b.addEventListener("click", () => {
@@ -231,7 +249,7 @@ document.querySelectorAll("[data-service]").forEach((b) =>
     const i = Number(b.dataset.service),
       s = services[i];
     document.querySelector("#ritual-content").innerHTML =
-      `<div class="ritual-detail-image service-image-${i}"></div><div class="ritual-detail-copy"><p class="eyebrow">${s.category}</p><h2 id="ritual-title">${s.title}</h2><p>${s.detail}</p><p class="ritual-fine">Our team will confirm available treatments, duration, and pricing before you book.</p><button class="button button-brown" id="book-ritual">BOOK AN APPOINTMENT ${arrow}</button></div>`;
+      `<div class="ritual-detail-image service-image-${i}"></div><div class="ritual-detail-copy"><p class="eyebrow">${s.category}</p><h2 id="ritual-title">${s.title}</h2><p>${s.detail}</p><p class="ritual-fine">Contact our team with questions about treatments, duration, or pricing.</p><button class="button button-brown" id="book-ritual">BOOK AN APPOINTMENT ${arrow}</button></div>`;
     document
       .querySelector("#book-ritual")
       .addEventListener("click", () => openBooking(s.title));
