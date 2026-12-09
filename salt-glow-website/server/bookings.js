@@ -67,12 +67,13 @@ function showBookings(response, rows) {
     div{overflow:auto}table{border-collapse:collapse;width:100%;background:white}
     td,th{padding:.65rem;text-align:left;border-bottom:1px solid #dad1c4;overflow-wrap:anywhere}
     </style><h1>Salt Glow bookings</h1>
+    <p><a href="/manager/studio/">Open Customer Studio</a></p>
     <p>Times are in Pacific Time. Use the customer’s phone or email if their appointment needs to change.</p>
     ${rows.length ? `<div><table><thead><tr>${headings.map((title) => `<th scope="col">${title}</th>`).join("")}</tr></thead><tbody>${bookings}</tbody></table></div>` : "<p>No bookings yet.</p>"}
     </html>`);
 }
 
-export function createBookingHandler({ database = ":memory:", managerPassword } = {}) {
+export function createBookingHandler({ database = ":memory:", managerPassword, serveStudio } = {}) {
   if (database !== ":memory:") mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(database);
   db.exec(`
@@ -91,15 +92,32 @@ export function createBookingHandler({ database = ":memory:", managerPassword } 
 
   return async function handleBookings(request, response, next) {
     const pathname = request.url.split("?")[0];
-    if (pathname === "/manager/bookings" && credentials) {
-      if (request.method !== "GET") {
-        response.writeHead(405, { Allow: "GET" }).end();
+    const studioPath = pathname === "/manager/studio" || pathname.startsWith("/manager/studio/");
+    const studioFeed = pathname === "/manager/studio/api/bookings";
+    if (pathname === "/manager/bookings" || studioPath) {
+      if (!credentials || (studioPath && !serveStudio)) {
+        response.writeHead(404).end();
+        return;
+      }
+      if (request.method !== "GET" && !(studioPath && !studioFeed && request.method === "HEAD")) {
+        response.writeHead(405, { Allow: studioPath && !studioFeed ? "GET, HEAD" : "GET" }).end();
         return;
       }
       const auth = /^Basic ([A-Za-z0-9+/=]+)$/i.exec(request.headers.authorization ?? "");
       if (!auth || !timingSafeEqual(hash(Buffer.from(auth[1], "base64")), credentials)) {
         response.writeHead(401, { "WWW-Authenticate": 'Basic realm="Salt Glow bookings"', "Cache-Control": "no-store" }).end();
         return;
+      }
+      if (studioFeed) {
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        return json(response, 200, { bookings: list.all().map(({ reference, details }) => ({ ...JSON.parse(details), reference })) });
+      }
+      if (studioPath) {
+        if (pathname === "/manager/studio") {
+          response.writeHead(308, { Location: "/manager/studio/", "Cache-Control": "no-store" }).end();
+          return;
+        }
+        return serveStudio(request, response);
       }
       showBookings(response, list.all());
       return;

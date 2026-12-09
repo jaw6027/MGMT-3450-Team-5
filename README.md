@@ -25,6 +25,12 @@ The development server listens on port 5173 by default. For a production build, 
 - Original three Instagram drafts retained and loaded into the campaign planner.
 - Today's Appointments: browse local dates, add/edit/move/remove fictional appointments, track status and preparation, filter schedules, and reset only the selected date; changes save in this browser.
 
+## Website booking sync
+
+The deployed spa booking server hosts the private Customer Studio at `/manager/studio/` using the existing manager sign-in. Build both projects and follow the [spa website setup](salt-glow-website/README.md#run-the-booking-website). The standalone Studio remains a local demo.
+
+The staff studio checks for confirmed website bookings every five seconds while open. It shows upcoming bookings on Overview and imports each booking once into Appointments for the selected date, with the original Pacific Time, service, standing schedule, and shopping notes. Customers are matched by email, and any new contacts appear in Customers with their booking contact details and marketing permission unselected. Existing customer details and edits stay in the studio. The booking database remains the shared source for website activity. Studio edits and follow-ups continue to save in the current browser.
+
 ## Today's Appointments — Genaro's focused contribution
 
 Genaro's Appointments section builds on the previous contributors' Customer Studio, marketing, follow-up, and separate website work. Start Customer Studio with `npm run dev` and choose **Appointments**. The screen opens on the browser's current local calendar day. Use **Previous day**, **Today**, **Next day**, or **Selected date** to view another date. The heading and four summary cards describe the selected date. Service and visit-type filters affect the list; summary totals always cover the complete selected date. Changing dates resets filters and expanded notes. Neither filters, expanded notes, nor the selected date are saved.

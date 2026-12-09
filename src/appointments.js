@@ -3,6 +3,7 @@ import { appointmentIds, appointmentStatuses, appointmentServices, createAppoint
 import { ensureTodayAppointments, readAppointmentStore, saveAppointmentStore } from './appointments-storage.js';
 import { openAppointmentEditor } from './appointments-editor.js';
 import { openAppointmentFollowup } from './appointments-followup.js';
+import { isWebsiteAppointment } from './website-sync.js';
 import './appointments.css';
 
 const visitTypes = [['all', 'All visit types'], ['first', 'First-time guests'], ['returning', 'Returning guests'],
@@ -29,21 +30,21 @@ function appointmentCard(a, studio) {
     </div>
     <div class="appointment-indicators"><label class="appointment-status">Status
       <select id="status-${esc(a.id)}" data-appointment-status="${esc(a.id)}" aria-label="Status for ${esc(guest)}">${appointmentStatuses.map(status => `<option${status === a.status ? ' selected' : ''}>${esc(status)}</option>`).join('')}</select></label>
-      <div class="appointment-badges"><span class="appointment-badge ${a.firstVisit ? 'appointment-first' : ''}">${a.firstVisit ? 'First-time guest' : 'Returning guest'}</span>
+      <div class="appointment-badges">${isWebsiteAppointment(a) ? '<span class="appointment-badge">Website booking · Pacific Time</span>' : ''}<span class="appointment-badge ${a.firstVisit ? 'appointment-first' : ''}">${a.firstVisit ? 'First-time guest' : 'Returning guest'}</span>
         ${a.standing ? `<span class="appointment-badge appointment-standing">Standing reservation · ${esc(a.standing)}</span>` : ''}
         ${a.preparationNeeded ? `<span class="appointment-badge ${preparationClosed(a) ? 'appointment-preparation-closed' : a.prepared ? 'appointment-prepared' : 'appointment-preparation'}">${preparationClosed(a) ? 'Preparation closed' : a.prepared ? 'Prepared' : 'Preparation needed'}</span>` : ''}</div>
       ${a.preparationNeeded && !preparationClosed(a) ? `<label class="appointment-preparation-control"><input id="prepared-${esc(a.id)}" type="checkbox" data-appointment-prepared="${esc(a.id)}" aria-label="Preparation completed for ${esc(guest)}" ${a.prepared ? 'checked' : ''}>Preparation completed</label>` : ''}
     </div></li>`;
 }
 
-export function mountAppointments(container, studio = {}) {
+export function mountAppointments(container, studio = {}, initialDate) {
   clearTimeout(dayRolloverTimer);
   let today = localAppointmentDate();
-  let selectedDate = today;
+  let selectedDate = validAppointmentDate(initialDate) ? initialDate : today;
   const loaded = readAppointmentStore();
-  const store = loaded.store;
+  let store = loaded.store;
   let automaticSaveAllowed = !loaded.warning;
-  const seeded = ensureTodayAppointments(store);
+  const seeded = !studio.connected && ensureTodayAppointments(store);
   const storageWarning = 'Browser storage is unavailable. Changes are shown here but may be lost when leaving this screen or refreshing; older saved appointments may return.';
   let initialMessage = loaded.warning || (loaded.repairedIds ? 'Duplicate appointment IDs repaired and saved. All appointments are retained.' : loaded.migrated ? 'Previous appointment progress migrated to its recorded local date.' : 'Appointment changes save automatically in this browser only.');
   if (!loaded.warning && (loaded.needsSave || seeded) && !saveAppointmentStore(store)) initialMessage = storageWarning;
@@ -55,13 +56,13 @@ export function mountAppointments(container, studio = {}) {
     <p class="appointment-day" aria-live="polite"></p>
     <section class="stats appointment-stats" aria-label="Selected date appointment summary"></section>
     <section class="panel appointment-panel" aria-labelledby="appointment-schedule-title">
-      <div class="section-top"><div><div class="eyebrow">YOUR DAY, AT A GLANCE</div><h2 id="appointment-schedule-title">Guest schedule</h2></div><span class="appointment-demo">FICTIONAL APPOINTMENTS</span></div>
+      <div class="section-top"><div><div class="eyebrow">YOUR DAY, AT A GLANCE</div><h2 id="appointment-schedule-title">Guest schedule</h2></div><span class="appointment-demo">${studio.connected ? 'STAFF SCHEDULE' : 'FICTIONAL APPOINTMENTS'}</span></div>
       <p class="appointment-help">Earliest to latest. Open complete notes for preferences and preparation details. Summary counts describe the complete selected date.</p>
-      <div class="appointment-management"><button type="button" class="button primary" id="appointment-add">Add appointment</button><button type="button" class="button secondary" id="appointment-reset-demo">Reset demo appointments</button><p class="appointment-feedback" role="status" aria-live="polite"></p></div>
+      <div class="appointment-management"><button type="button" class="button primary" id="appointment-add">Add appointment</button>${studio.connected ? '' : '<button type="button" class="button secondary" id="appointment-reset-demo">Reset demo appointments</button>'}<p class="appointment-feedback" role="status" aria-live="polite"></p></div>
       <div class="appointment-filters"><label>Service<select id="appointment-service-filter" aria-label="Service"><option value="all">All services</option>${appointmentServices.map(service => `<option>${esc(service)}</option>`).join('')}</select></label>
         <label>Visit type<select id="appointment-visit-filter" aria-label="Visit type">${visitTypes.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></label><button type="button" class="button secondary" id="appointment-reset">Reset filters</button></div>
       <p class="appointment-result-count" role="status" aria-live="polite"></p><ol class="appointment-list" aria-label="Appointments in time order"></ol>
-    </section><p class="appointment-disclaimer">Demonstration only. Enter fictional information only. Appointments are not connected to the public website and do not reserve services or create recurring bookings.</p>
+    </section><p class="appointment-disclaimer">${studio.connected ? 'Confirmed website bookings sync here automatically and use Pacific Time. Studio edits save in this browser.' : 'Demonstration only. Enter fictional information only. Appointments are not connected to the public website and do not reserve services or create recurring bookings.'}</p>
   </div>`;
   const serviceFilter = container.querySelector('#appointment-service-filter');
   const visitFilter = container.querySelector('#appointment-visit-filter');
@@ -85,7 +86,7 @@ export function mountAppointments(container, studio = {}) {
     if (current === today) return false;
     if (selectedDate === today) { selectedDate = current; resetFilters(); }
     today = current;
-    if (ensureTodayAppointments(store)) persist('New local day. Today’s demonstration schedule is ready.', true);
+    if (!studio.connected && ensureTodayAppointments(store)) persist('New local day. Today’s demonstration schedule is ready.', true);
     return true;
   }
   function updateResults({ clearNotes = false } = {}) {
@@ -93,7 +94,7 @@ export function mountAppointments(container, studio = {}) {
     const openNotes = new Set(clearNotes ? [] : [...list.querySelectorAll('details[open]')].map(notes => notes.closest('[data-appointment]').dataset.appointment));
     const focusedControl = list.contains(document.activeElement) ? document.activeElement.id : null;
     dateInput.value = selectedDate;
-    container.querySelector('.appointment-day').textContent = `${dateLabel(selectedDate)} · Local calendar date · Fictional schedule`;
+    container.querySelector('.appointment-day').textContent = `${dateLabel(selectedDate)} · Local calendar date · ${studio.connected ? 'Staff schedule' : 'Fictional schedule'}`;
     const heading = container.closest('main')?.querySelector('h1');
     if (heading) heading.textContent = selectedDate === today ? 'Today’s Appointments' : 'Appointments';
     container.querySelector('#appointment-previous').disabled = !shiftAppointmentDate(selectedDate, -1);
@@ -108,7 +109,7 @@ export function mountAppointments(container, studio = {}) {
     container.querySelector('.appointment-empty')?.remove();
     if (!visible.length) {
       const empty = document.createElement('p'); empty.className = 'empty appointment-empty';
-      empty.textContent = all.length ? 'No appointments match these filters. Try another selection or reset the filters.' : 'No appointments for this date. Add a fictional appointment to get started.';
+      empty.textContent = all.length ? 'No appointments match these filters. Try another selection or reset the filters.' : (studio.connected ? 'No appointments for this date.' : 'No appointments for this date. Add a fictional appointment to get started.');
       list.after(empty);
     }
     if (focusedControl) (container.querySelector(`#${focusedControl}`) || list.querySelector('[data-appointment-prepared]') || visitFilter).focus();
@@ -122,7 +123,7 @@ export function mountAppointments(container, studio = {}) {
   container.querySelector('#appointment-today').addEventListener('click', () => selectDate(localAppointmentDate()));
   dateInput.addEventListener('change', () => selectDate(dateInput.value));
   function editAppointment(appointment) {
-    openAppointmentEditor(container, { appointment, date: selectedDate, customers: studio.listCustomers?.() || [], onSave(record) {
+    openAppointmentEditor(container, { appointment, date: selectedDate, connected: studio.connected, customers: studio.listCustomers?.() || [], onSave(record) {
       refreshLocalDay();
       if (appointment) store.dates[appointment.date] = (store.dates[appointment.date] || []).filter(a => a.id !== appointment.id);
       const occupied = appointmentIds(store);
@@ -152,9 +153,9 @@ export function mountAppointments(container, studio = {}) {
         }, afterSaveFocus: () => container.querySelector(`[data-view-followups="${a.id}"]`),
       });
     }
-    else if (window.confirm(`Remove the fictional appointment for ${guestName(a)} on ${dateLabel(selectedDate)}? Only this appointment will be removed.`)) {
+    else if (window.confirm(`Remove the ${studio.connected ? 'studio' : 'fictional'} appointment for ${guestName(a)} on ${dateLabel(selectedDate)}? Only this appointment will be removed.`)) {
       store.dates[selectedDate] = (store.dates[selectedDate] || []).filter(record => record.id !== a.id);
-      updateResults(); persist('Fictional appointment removed.');
+      updateResults(); persist(studio.connected ? 'Appointment removed from the studio.' : 'Fictional appointment removed.');
     }
   });
   list.addEventListener('change', event => {
@@ -167,9 +168,11 @@ export function mountAppointments(container, studio = {}) {
     else return;
     updateResults(); persist(`${guestName(a)}: appointment progress updated.`);
   });
-  container.querySelector('#appointment-reset-demo').addEventListener('click', () => {
+  container.querySelector('#appointment-reset-demo')?.addEventListener('click', () => {
     if (!window.confirm(`Reset demo appointments for ${dateLabel(selectedDate)}? ${selectedDate === localAppointmentDate() ? 'Restore the six original fictional appointments and default progress.' : 'Clear only this date’s fictional appointments.'} Customer, campaign, and follow-up information will stay unchanged.`)) return;
-    store.dates[selectedDate] = selectedDate === localAppointmentDate() ? defaultAppointments(selectedDate, appointmentIds(store)) : [];
+    const websiteAppointments = (store.dates[selectedDate] || []).filter(isWebsiteAppointment);
+    const demos = selectedDate === localAppointmentDate() ? defaultAppointments(selectedDate, appointmentIds(store)) : [];
+    store.dates[selectedDate] = [...websiteAppointments, ...demos];
     updateResults(); persist('Demo appointments reset for the selected date. Other workspace information is unchanged.');
   });
   serviceFilter.addEventListener('change', updateResults); visitFilter.addEventListener('change', updateResults);
@@ -180,4 +183,9 @@ export function mountAppointments(container, studio = {}) {
     dayRolloverTimer = setTimeout(() => { if (!container.isConnected) return; updateResults(); watchNextDay(); }, midnight.getTime() - Date.now() + 50);
   }
   watchNextDay();
+  return (savedStore, imported) => {
+    store = savedStore;
+    updateResults();
+    if (imported) feedback.textContent = `${imported} website booking${imported === 1 ? '' : 's'} synced.`;
+  };
 }

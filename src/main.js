@@ -1,5 +1,7 @@
 import { createAppointmentStudioBridge } from './appointments-studio.js';
 import { mountAppointments } from './appointments.js';
+import { appointmentsStorageKey, readAppointmentStore } from './appointments-storage.js';
+import { importWebsiteBookings, isWebsiteAppointment, startWebsiteSync } from './website-sync.js';
 import initialPlan from '../content/social-media/salt-glow-three-post-plan.json';
 
 const icons = {
@@ -21,6 +23,10 @@ const icons = {
 const icon=(name)=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||icons.leaf}</svg>`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key='saltglow-studio-v1';
+const connected = location.pathname.startsWith('/manager/studio/');
+let websiteSyncStatus = 'Connecting to website bookings…';
+let refreshAppointmentView;
+let requestedAppointmentDate;
 const demo={
  contacts:[
  {id:'1',name:'Olivia Bennett',email:'olivia@example.com',interest:'Salt & light therapy',source:'Instagram',stage:'Interested',consent:false,notes:'Sample: asked what a first visit involves.'},
@@ -37,8 +43,15 @@ const demo={
  ],
  tasks:[{id:'t1',title:'Confirm location & service availability',detail:'Before promoting visits or bookings',done:false},{id:'t2',title:'Reach out to 3 local studio partners',detail:'Explore yoga, Pilates, and boutique collaborations',done:false},{id:'t3',title:'Review first-visit campaign captions',detail:'Replace placeholders with approved details',done:false}]
 };
+function readWorkspace() {
+ const raw = localStorage.getItem(key);
+ if (raw === null) return connected ? { contacts: [], campaigns: structuredClone(demo.campaigns), tasks: [] } : structuredClone(demo);
+ const stored = JSON.parse(raw);
+ if (!stored || !Array.isArray(stored.contacts) || !Array.isArray(stored.campaigns) || !Array.isArray(stored.tasks)) throw new Error('Invalid workspace');
+ return stored;
+}
 let state;
-try { const saved=JSON.parse(localStorage.getItem(key)); state=saved&&Array.isArray(saved.contacts)&&Array.isArray(saved.campaigns)&&Array.isArray(saved.tasks)?saved:structuredClone(demo); } catch {state=structuredClone(demo);}
+try { state = readWorkspace(); } catch { state = structuredClone(demo); }
 let view='overview', query='', interest='All interests', stage='All stages';
 const interests=['Salt & light therapy','Clothing & accessories','Everyday essentials','Friends & group visits'];
 const interestChoices=()=>[...new Set([...interests,...state.contacts.map(c=>c.interest).filter(Boolean)])];
@@ -47,21 +60,40 @@ const stages=['New inquiry','Interested','Follow-up','Customer'];
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));return true;}catch{toast('Browser storage is full or unavailable. Changes are only kept for this session.');return false;}};
 // Appointments use the existing studio state/save path without owning CRM storage.
 const appointmentStudio=createAppointmentStudioBridge({getState:()=>state,save,showFollowups:()=>{view='followups';render();window.scrollTo(0,0);},onTasksChanged:()=>{const badge=document.querySelector('[data-view="followups"] .nav-count');if(badge)badge.textContent=state.tasks.filter(t=>!t.done).length;}});
+appointmentStudio.connected = connected;
 function toast(message){const el=document.querySelector('#toast');el.textContent=message;el.classList.add('visible');clearTimeout(window.toastTimeout);window.toastTimeout=setTimeout(()=>el.classList.remove('visible'),4000);}
 function tag(value){return `<span class="tag ${value==='Customer'||value==='Ready'?'green':value==='Follow-up'?'gold':''}">${esc(value)}</span>`;}
 function options(values,selected){return values.map(v=>`<option ${v===selected?'selected':''}>${esc(v)}</option>`).join('');}
-function visibleContacts(){return state.contacts.filter(c=>(interest==='All interests'||c.interest===interest)&&(stage==='All stages'||c.stage===stage)&&`${c.name} ${c.email} ${c.source}`.toLowerCase().includes(query.toLowerCase()));}
+function visibleContacts(){return state.contacts.filter(c=>(interest==='All interests'||c.interest===interest)&&(stage==='All stages'||c.stage===stage)&&`${c.name} ${c.email} ${c.phone ?? ""} ${c.source}`.toLowerCase().includes(query.toLowerCase()));}
 function render(){
+ refreshAppointmentView = null;
  document.querySelector('#app').innerHTML=`<aside class="sidebar"><a class="brand" href="#overview" data-view="overview" aria-label="Salt Glow home"><span class="brand-mark">${icon('leaf')}</span><span>SALT GLOW<small>CUSTOMER STUDIO</small></span></a><div class="workspace-label">YOUR WORKSPACE</div><nav aria-label="Main navigation">${[['overview','grid','Overview'],['customers','people','Customers'],['appointments','clock','Appointments'],['campaigns','campaign','Campaigns'],['followups','check','Follow-ups']].map(([id,i,label])=>`<button data-view="${id}" class="nav-item ${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${icon(i)}${label}${id==='followups'?`<span class="nav-count">${state.tasks.filter(t=>!t.done).length}</span>`:''}</button>`).join('')}</nav><div class="sidebar-card">${icon('spark')}<h3>A little more connection.</h3><p>Thoughtful moments. Lasting relationships.</p><button class="text-button" data-action="new-campaign">Plan a campaign ${icon('arrow')}</button></div><a class="social-link" href="https://www.instagram.com/saltglow661/" target="_blank" rel="noopener noreferrer">${icon('insta')} @saltglow661 ${icon('arrow')}</a><div class="profile"><div class="avatar">SG</div><div><strong>Salt Glow team</strong><small>Local workspace</small></div><span class="online-dot"></span></div></aside>
- <div class="main-wrap"><header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong>${({overview:'Overview',customers:'Customers',appointments:'Appointments',campaigns:'Campaigns',followups:'Follow-ups'})[view]}</strong></div><div class="topbar-right"><span class="demo-label"><i></i> Demo workspace</span><button class="avatar small" data-action="about" aria-label="About this workspace">SG</button></div></header><main id="main"><div class="page-heading"><div><div class="eyebrow">GROW YOUR COMMUNITY</div><h1>${({overview:'Good things start with connection.',customers:'Know your community.',appointments:'Today’s Appointments',campaigns:'A little inspiration. A lasting impression.',followups:'Keep the conversation glowing.'})[view]}</h1><p>${({overview:'Turn a little interest into something meaningful.',customers:'Every interest is the beginning of a relationship.',appointments:'A thoughtful welcome starts with a well-prepared day.',campaigns:'Bring your brand to the right people, one thoughtful post at a time.',followups:'Small, thoughtful actions make people feel remembered.'})[view]}</p></div>${view==='appointments'?'':`<button class="button primary" data-action="${view==='campaigns'?'new-campaign':view==='followups'?'new-task':'new-contact'}">${icon('plus')}${view==='campaigns'?'Create campaign':view==='followups'?'Add follow-up':'Add customer'}</button>`}</div>
- <div class="notice">${icon('leaf')} <span>Sample data · Changes save in this browser. Instagram activity is not connected.</span><button data-action="about">Details ${icon('arrow')}</button></div>
+ <div class="main-wrap"><header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong>${({overview:'Overview',customers:'Customers',appointments:'Appointments',campaigns:'Campaigns',followups:'Follow-ups'})[view]}</strong></div><div class="topbar-right"><span class="demo-label"><i></i> ${connected ? 'Staff workspace' : 'Demo workspace'}</span><button class="avatar small" data-action="about" aria-label="About this workspace">SG</button></div></header><main id="main"><div class="page-heading"><div><div class="eyebrow">GROW YOUR COMMUNITY</div><h1>${({overview:'Good things start with connection.',customers:'Know your community.',appointments:'Today’s Appointments',campaigns:'A little inspiration. A lasting impression.',followups:'Keep the conversation glowing.'})[view]}</h1><p>${({overview:'Turn a little interest into something meaningful.',customers:'Every interest is the beginning of a relationship.',appointments:'A thoughtful welcome starts with a well-prepared day.',campaigns:'Bring your brand to the right people, one thoughtful post at a time.',followups:'Small, thoughtful actions make people feel remembered.'})[view]}</p></div>${view==='appointments'?'':`<button class="button primary" data-action="${view==='campaigns'?'new-campaign':view==='followups'?'new-task':'new-contact'}">${icon('plus')}${view==='campaigns'?'Create campaign':view==='followups'?'Add follow-up':'Add customer'}</button>`}</div>
+ <div class="notice">${icon('leaf')} <span id="website-sync-status" ${connected ? 'role="status"' : ''}>${connected ? esc(websiteSyncStatus) : 'Sample data · Changes save in this browser. Instagram activity is not connected.'}</span><button data-action="about">Details ${icon('arrow')}</button></div>
  ${view==='appointments'?'<div id="appointments-root"></div>':view==='overview'?overview():view==='customers'?customers():view==='campaigns'?campaigns():followups()}</main><footer>MADE FOR MEANINGFUL CONNECTIONS <span>Salt Glow · Customer Studio</span></footer></div>`;
  bind();
- if(view==='appointments')mountAppointments(document.querySelector('#appointments-root'),appointmentStudio);
+ if(view==='appointments') {
+  refreshAppointmentView=mountAppointments(document.querySelector('#appointments-root'),appointmentStudio,requestedAppointmentDate);
+  requestedAppointmentDate=undefined;
+ }
+}
+function upcomingWebsiteBookings() {
+ const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format();
+ const rows = Object.values(readAppointmentStore().store.dates).flat()
+  .filter(appointment => isWebsiteAppointment(appointment) && appointment.date >= today && !['Cancelled', 'Completed'].includes(appointment.status))
+  .sort((left, right) => (left.date + left.time).localeCompare(right.date + right.time))
+  .slice(0, 5);
+ return `<section class="panel" aria-label="Upcoming website bookings">
+  <div class="section-top"><div><h2>Upcoming website bookings</h2><p class="muted">Pacific Time</p></div></div>
+  ${rows.length ? `<div class="task-list">${rows.map(appointment => `<div class="task">
+   <div><strong>${esc(appointmentStudio.customer(appointment.customerId)?.name || appointment.guest)}</strong><small>${esc(appointment.service)} · ${esc(appointment.date)} at ${esc(appointment.time)}</small></div>
+   <button type="button" class="text-button" data-booking-date="${esc(appointment.date)}" aria-label="View schedule for ${esc(appointment.date)}">View schedule</button></div>`).join('')}</div>` : '<p class="muted">No upcoming website bookings.</p>'}
+ </section>`;
 }
 function overview(){
  const active=state.contacts.filter(c=>c.stage!=='Customer').length;
  return `<section class="stats" aria-label="Workspace metrics">${[[icon('people'),'Total contacts',state.contacts.length,'People in your community'],[icon('spark'),'Interested leads',active,'Connections to nurture'],[icon('campaign'),'Campaign drafts',state.campaigns.filter(c=>c.status==='Draft').length,'Ideas ready to take shape'],[icon('clock'),'Open follow-ups',state.tasks.filter(t=>!t.done).length,'Little moments that matter']].map(([i,l,n,s])=>`<article class="stat"><div>${l}<span class="stat-icon">${i}</span></div><strong>${n.toString().padStart(2,'0')}</strong><small>${s}</small></article>`).join('')}</section>
+ ${connected ? upcomingWebsiteBookings() : ''}
  <div class="overview-grid"><section class="hero-panel"><div class="hero-copy"><span class="pill">YOUR NEXT CHAPTER</span><h2>A warm welcome.<br>A lasting <em>glow.</em></h2><p>Reach the people who love a little self-care, everyday beauty, and moments together.</p><button class="button cream" data-view="campaigns">Explore your campaigns ${icon('arrow')}</button><div class="hero-caption"><span class="tiny-stars">✧</span> Thoughtful marketing, beautifully simple.</div></div><div class="hero-art" aria-label="Salt Glow campaign artwork"><img src="${import.meta.env.BASE_URL}images/friends-campaign.png" alt="Salt Glow campaign concept with warm salt lamp and two cups"/><span class="image-caption">CAMPAIGN CONCEPT</span></div></section>
  <section class="panel audience-panel"><div class="section-top"><div><div class="eyebrow">CUSTOMER INPUT</div><h2>What customers want</h2></div>${icon('people')}</div><p class="muted">Based on recorded customer preferences · sample data.</p><div class="audience-list">${customerPreferences().map(([v,count],i)=>{return `<button class="audience-row" data-interest="${esc(v)}"><span class="audience-icon tone-${i%4}">${icon(['leaf','spark','grid','people'][i%4])}</span><span><strong>${esc(v)}</strong><small>${count} ${count===1?'contact':'contacts'}</small></span>${icon('arrow')}</button>`;}).join('')}</div></section></div>
  <div class="lower-grid"><section class="panel"><div class="section-top"><div><h2>Recent connections <span class="count">${state.contacts.length}</span></h2><p class="muted">A few familiar faces in your growing community.</p></div><button class="text-button" data-view="customers">View all ${icon('arrow')}</button></div>${contactTable(state.contacts.slice(-4).reverse(),true)}</section><section class="panel"><div class="section-top"><div><h2>A little follow-through</h2><p class="muted">Your next thoughtful steps.</p></div><button class="icon-button" data-action="new-task" aria-label="Add follow-up">${icon('plus')}</button></div>${taskList(state.tasks.filter(t=>!t.done).slice(0,3))}<button class="text-button bottom-link" data-view="followups">All follow-ups ${icon('arrow')}</button></section></div>
@@ -74,6 +106,10 @@ function taskList(tasks){return `<div class="task-list">${tasks.length?tasks.map
 function followups(){return `<section class="panel followup-full"><div class="section-top"><div><h2>Team follow-ups</h2><p class="muted">${state.tasks.filter(t=>!t.done).length} open · ${state.tasks.filter(t=>t.done).length} completed</p></div></div>${taskList(state.tasks)}</section><div class="tip-card">${icon('leaf')}<div><h3>Make every message personal.</h3><p>Ask about their interests, share confirmed details, and give people an easy way to decline further messages.</p></div></div>`;}
 function bind(){
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;render();window.scrollTo(0,0);});
+ document.querySelectorAll('[data-booking-date]').forEach(button=>button.onclick=()=>{
+  requestedAppointmentDate=button.dataset.bookingDate;
+  view='appointments';render();window.scrollTo(0,0);
+ });
  document.querySelectorAll('[data-interest]').forEach(b=>b.onclick=()=>{interest=b.dataset.interest;query='';stage='All stages';view='customers';render();});
  document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>actions[b.dataset.action]?.());
  bindContacts();
@@ -86,13 +122,70 @@ function bind(){
 }
 function bindContacts(){document.querySelectorAll('[data-edit-contact]').forEach(b=>b.onclick=()=>editContact(b.dataset.editContact));}
 function modal(title,body,onSubmit){const d=document.querySelector('#editor');d.innerHTML=`<form id="editor-form"><div class="dialog-header"><div><div class="eyebrow">SALT GLOW STUDIO</div><h2 id="dialog-title">${title}</h2></div><button type="button" class="icon-button" id="close-dialog" aria-label="Close dialog">${icon('close')}</button></div>${body}<div class="dialog-footer"><button class="button secondary" type="button" id="cancel-dialog">Cancel</button><button class="button primary" type="submit">Save changes ${icon('check')}</button></div></form>`;d.querySelector('#close-dialog').onclick=d.querySelector('#cancel-dialog').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();onSubmit(new FormData(e.target));};d.showModal();}
-function editContact(id){const c=state.contacts.find(c=>c.id===id)||{name:'',email:'',interest:'',source:'Instagram',stage:'New inquiry',notes:'',consent:false};modal(id?'Customer details':'A new connection',`<label>Full name<input name="name" required maxlength="100" value="${esc(c.name)}"/></label><label>Email <span class="muted">(optional)</span><input name="email" type="email" value="${esc(c.email)}"/></label><div class="form-grid"><label>What does this customer want?<input name="interest" aria-label="Customer preference" list="preference-suggestions" required maxlength="150" placeholder="Record their own interest or request" value="${esc(c.interest)}"/><datalist id="preference-suggestions">${options(interestChoices(),c.interest)}</datalist></label><label>Status<select name="stage" aria-label="Status">${options(stages,c.stage)}</select></label></div><label>Where did they find you?<select name="source" aria-label="Where did they find you?">${options(['Instagram','Facebook','Partner referral','Local event','Website','Other'],c.source)}</select></label><label>Notes<textarea name="notes" rows="3" maxlength="2000">${esc(c.notes)}</textarea></label><label class="checkbox-label"><input type="checkbox" name="consent" ${c.consent?'checked':''}/> Permission for marketing outreach has been recorded.</label><p class="help-note">Demo workspace: keep real or sensitive customer information out of this prototype.</p>`,f=>{const name=f.get('name').trim();if(!name){toast('Please enter a customer name.');return;}const record={id:id||crypto.randomUUID(),name,email:f.get('email').trim(),interest:f.get('interest').trim(),source:f.get('source'),stage:f.get('stage'),notes:f.get('notes'),consent:f.has('consent')};if(id)state.contacts=state.contacts.map(x=>x.id===id?record:x);else state.contacts.push(record);save();document.querySelector('#editor').close();render();toast('Customer saved in this browser.');});}
+function editContact(id){const c=state.contacts.find(c=>c.id===id)||{name:'',email:'',interest:'',source:'Instagram',stage:'New inquiry',notes:'',consent:false};modal(id?'Customer details':'A new connection',`<label>Full name<input name="name" required maxlength="${connected ? 161 : 100}" value="${esc(c.name)}"/></label><label>Email <span class="muted">(optional)</span><input name="email" type="email" value="${esc(c.email)}"/></label>${connected ? `<label>Phone number <span class="muted">(optional)</span><input name="phone" type="tel" maxlength="40" value="${esc(c.phone)}"/></label>` : ''}<div class="form-grid"><label>What does this customer want?<input name="interest" aria-label="Customer preference" list="preference-suggestions" required maxlength="150" placeholder="Record their own interest or request" value="${esc(c.interest)}"/><datalist id="preference-suggestions">${options(interestChoices(),c.interest)}</datalist></label><label>Status<select name="stage" aria-label="Status">${options(stages,c.stage)}</select></label></div><label>Where did they find you?<select name="source" aria-label="Where did they find you?">${options(['Instagram','Facebook','Partner referral','Local event','Website','Other'],c.source)}</select></label><label>Notes<textarea name="notes" rows="3" maxlength="2000">${esc(c.notes)}</textarea></label><label class="checkbox-label"><input type="checkbox" name="consent" ${c.consent?'checked':''}/> Permission for marketing outreach has been recorded.</label><p class="help-note">${connected ? 'Marketing permission is recorded separately from bookings.' : 'Demo workspace: keep real or sensitive customer information out of this prototype.'}</p>`,f=>{const name=f.get('name').trim();if(!name){toast('Please enter a customer name.');return;}const record={...c,id:id||crypto.randomUUID(),name,email:f.get('email').trim(),...(connected ? {phone:f.get('phone').trim()} : {}),interest:f.get('interest').trim(),source:f.get('source'),stage:f.get('stage'),notes:f.get('notes'),consent:f.has('consent')};if(id)state.contacts=state.contacts.map(x=>x.id===id?record:x);else state.contacts.push(record);save();document.querySelector('#editor').close();render();toast('Customer saved in this browser.');});}
 function editCampaign(id){const c=state.campaigns.find(c=>c.id===id)||{title:'',audience:'All interests',channel:'Instagram',caption:'',status:'Draft',date:'',art:'brand'};modal(id?'Review your campaign':'Create a campaign',`<label>Campaign title<input name="title" required maxlength="150" value="${esc(c.title)}"/></label><div class="form-grid"><label>Customer interest<select name="audience" aria-label="Customer interest">${options([...new Set(['All interests',...interestChoices(),c.audience])],c.audience)}</select></label><label>Channel<select name="channel" aria-label="Channel">${options(['Instagram','Facebook','Partner accounts','Local creators'],c.channel)}</select></label></div><label>Caption<textarea name="caption" rows="6" required maxlength="5000">${esc(c.caption)}</textarea></label><div class="form-grid"><label>Review status<select name="status" aria-label="Review status">${options(['Draft','Ready','Shared'],c.status)}</select></label><label>Planned date & time<input name="date" type="datetime-local" value="${esc(c.date)}"/></label></div><p class="help-note">Verify location, services, permissions, and any placeholders before sharing. Saving a date does not publish a post.</p>`,f=>{if(!f.get('title').trim()||!f.get('caption').trim()){toast('Please enter a title and caption.');return;}const record={...c,id:id||crypto.randomUUID(),title:f.get('title').trim(),audience:f.get('audience'),channel:f.get('channel'),caption:f.get('caption').trim(),status:f.get('status'),date:f.get('date')};if(id)state.campaigns=state.campaigns.map(x=>x.id===id?record:x);else state.campaigns.push(record);save();document.querySelector('#editor').close();render();toast('Campaign saved. Publishing remains manual.');});}
 function exportCSV(){const rows=[['Name','Email','Interest','Source','Status','Marketing permission','Notes'],...visibleContacts().map(c=>[c.name,c.email,c.interest,c.source,c.stage,c.consent?'Recorded':'Not recorded',c.notes])];const cell=v=>'"'+String(v).replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='salt-glow-contacts.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Filtered contacts exported.');}
 const actions={
  'new-contact':()=>editContact(), 'new-campaign':()=>editCampaign(),
  'new-task':()=>modal('Plan a thoughtful follow-up',`<label>Task<input name="title" required maxlength="150" placeholder="e.g. Reply to a first-visit inquiry"/></label><label>Details<textarea name="detail" rows="3" maxlength="1000" placeholder="What should the team remember?"></textarea></label>`,f=>{if(!f.get('title').trim())return;state.tasks.push({id:crypto.randomUUID(),title:f.get('title').trim(),detail:f.get('detail').trim(),done:false});save();document.querySelector('#editor').close();render();toast('Follow-up added.');}),
  export:exportCSV,
- about:()=>{const d=document.querySelector('#editor');d.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">Your Salt Glow workspace</h2><button class="icon-button" id="close-about" aria-label="Close dialog">${icon('close')}</button></div><p>This working prototype uses fictional contacts and campaign concepts inspired by @saltglow661. Changes stay in this browser only; they are not shared with teammates.</p><p>There is no live Instagram connection, automatic messaging, publishing, booking system, or server database. The images are campaign concepts, not photographs of the Salt Glow location.</p><p>For real customer data and team access, add secure authentication, a shared database, and appropriate permissions first. Confirm current business availability before promoting visits.</p>`;d.querySelector('button').onclick=()=>d.close();d.showModal();}
+ about:()=>{const d=document.querySelector('#editor');d.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">Your Salt Glow workspace</h2><button class="icon-button" id="close-about" aria-label="Close dialog">${icon('close')}</button></div>${connected ? '<p>Confirmed spa website bookings update Customers and Appointments automatically while the studio is open. Studio edits save in this browser.</p>' : `<p>This working prototype uses fictional contacts and campaign concepts inspired by @saltglow661. Changes stay in this browser only; they are not shared with teammates.</p><p>There is no live Instagram connection, automatic messaging, publishing, booking system, or server database. The images are campaign concepts, not photographs of the Salt Glow location.</p><p>For real customer data and team access, add secure authentication, a shared database, and appropriate permissions first. Confirm current business availability before promoting visits.</p>`}`;d.querySelector('button').onclick=()=>d.close();d.showModal();}
 };
 render();
+
+if (connected) {
+ const refreshCustomerView = () => {
+  if (view === 'overview') render();
+  if (view === 'customers') {
+   const search = document.querySelector('#search');
+   const selection = document.activeElement === search ? [search.selectionStart, search.selectionEnd] : null;
+   render();
+   if (selection) {
+    const updatedSearch = document.querySelector('#search');
+    updatedSearch.focus();
+    updatedSearch.setSelectionRange(...selection);
+   }
+  }
+ };
+ const apply = bookings => {
+  const importLatest = () => {
+   const latest = readWorkspace();
+   return importWebsiteBookings(bookings, {
+    contacts: latest.contacts,
+    saveContacts(next) {
+     const previous = state;
+     state = { ...latest, contacts: next };
+     if (save()) { refreshCustomerView(); return true; }
+     state = previous;
+     return false;
+    },
+    refreshAppointments(store, imported) {
+     refreshAppointmentView?.(store, imported);
+     if (view === 'overview') render();
+    },
+   });
+  };
+  return navigator.locks ? navigator.locks.request('saltglow-website-bookings', importLatest) : importLatest();
+ };
+ startWebsiteSync({
+  apply,
+  onStatus(message) {
+   if (websiteSyncStatus === message) return;
+   websiteSyncStatus = message;
+   document.querySelector('#website-sync-status').textContent = message;
+  },
+ });
+ window.addEventListener('storage', event => {
+  if (event.key === appointmentsStorageKey) {
+   if (view === 'overview') render();
+   if (refreshAppointmentView) {
+    const { store, warning } = readAppointmentStore();
+    if (!warning) refreshAppointmentView(store);
+   }
+  }
+  if (event.key === key) {
+   try { state = readWorkspace(); } catch { return; }
+   refreshCustomerView();
+  }
+ });
+}

@@ -1,6 +1,6 @@
 import { appointmentErrors, appointmentServices, appointmentStatuses, escapeHTML as esc, standingFrequencies } from './appointments-model.js';
 
-export function openAppointmentEditor(container, { appointment, date, customers = [], onSave }) {
+export function openAppointmentEditor(container, { appointment, date, connected, customers = [], onSave }) {
   const trigger = document.activeElement;
   const a = appointment || { guest: '', date, time: '', service: '', status: 'Confirmed', firstVisit: false,
     standing: '', summary: '', notes: '', preparationNeeded: false };
@@ -13,10 +13,10 @@ export function openAppointmentEditor(container, { appointment, date, customers 
   const attributes = name => `id="appointment-field-${name}" name="${name}" aria-describedby="appointment-error-${name}"`;
   dialog.innerHTML = `<form novalidate>
     <div class="dialog-header"><h2 id="appointment-editor-title">${appointment ? 'Edit appointment' : 'Add appointment'}</h2><button type="button" class="button secondary" data-close aria-label="Close appointment form">Close</button></div>
-    <p id="appointment-editor-notice">Only enter fictional demonstration information. Do not enter real customer, health, or payment information.</p>
+    <p id="appointment-editor-notice">${connected ? 'Enter only information needed to manage this appointment.' : 'Only enter fictional demonstration information. Do not enter real customer, health, or payment information.'}</p>
     <p class="appointment-validation" role="alert" tabindex="-1"></p>
     <div class="appointment-form-grid">
-      <div class="appointment-form-wide">${field('customerId', 'Customer link (optional)', `<select ${attributes('customerId')}><option value="">No linked customer</option>${a.customerId && !customers.some(c => c.id === a.customerId) ? `<option value="${esc(a.customerId)}" selected>Previously linked customer (unavailable)</option>` : ''}${customers.map(c => `<option value="${esc(c.id)}"${c.id === a.customerId ? ' selected' : ''}>${esc(c.name)}${c.email ? ` · ${esc(c.email)}` : ''}</option>`).join('')}</select>`)}<p class="appointment-link-help">Choose an existing fictional customer to fill the guest name. Preferences and notes stay as entered for this visit. No customer record is changed.</p></div>
+      <div class="appointment-form-wide">${field('customerId', 'Customer link (optional)', `<select ${attributes('customerId')}><option value="">No linked customer</option>${a.customerId && !customers.some(c => c.id === a.customerId) ? `<option value="${esc(a.customerId)}" selected>Previously linked customer (unavailable)</option>` : ''}${customers.map(c => `<option value="${esc(c.id)}"${c.id === a.customerId ? ' selected' : ''}>${esc(c.name)}${c.email ? ` · ${esc(c.email)}` : ''}</option>`).join('')}</select>`)}<p class="appointment-link-help">Choose an existing ${connected ? '' : 'fictional '}customer to fill the guest name. Preferences and notes stay as entered for this visit. No customer record is changed.</p></div>
       <div>${field('guest', 'Guest name (required)', `<input ${attributes('guest')} value="${esc(a.guest)}" required maxlength="100" autocomplete="off" autofocus>`)}</div>
       <div>${field('date', 'Date (required)', `<input ${attributes('date')} type="date" value="${esc(a.date)}" min="0001-01-01" max="9999-12-31" required>`)}</div>
       <div>${field('time', 'Time (required)', `<input ${attributes('time')} type="time" value="${esc(a.time)}" required>`)}</div>
@@ -35,7 +35,7 @@ export function openAppointmentEditor(container, { appointment, date, customers 
   function applyCustomer() {
     const contact = customers.find(c => c.id === form.elements.customerId.value);
     form.elements.guest.readOnly = Boolean(contact);
-    if (contact) form.elements.guest.value = contact.name;
+    if (contact) form.elements.guest.value = contact.name.slice(0, 100);
   }
   form.elements.customerId.addEventListener('change', applyCustomer);
   applyCustomer();

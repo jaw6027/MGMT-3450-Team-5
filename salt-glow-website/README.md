@@ -50,11 +50,11 @@ Visitors enter their contact details, service, appointment date and time in Paci
 
 ### Run the booking website
 
-Run `npm ci` and `npm run build` inside `salt-glow-website/`. Set `BOOKING_MANAGER_PASSWORD` to a strong password through the hosting environment, then start the server with `npm start`. The default listener is `127.0.0.1:4174`, configurable with `HOST` and `PORT`. Serve it at the root of an HTTPS site using the hosting provider’s HTTPS proxy.
+Run `npm ci` and `npm run build` at the repository root and again inside `salt-glow-website/`. Start the server from `salt-glow-website/`. Set `BOOKING_MANAGER_PASSWORD` to a strong password through the hosting environment, then start the server with `npm start`. The default listener is `127.0.0.1:4174`, configurable with `HOST` and `PORT`. Serve it at the root of an HTTPS site using the hosting provider’s HTTPS proxy.
 
 Mount persistent storage and set `BOOKING_DATABASE` to an absolute file path on that volume. The default local path is `.bookings/appointments.sqlite`. Host the website and its booking API together. A static export can demonstrate booking but cannot accept real appointments.
 
-The manager opens `/manager/bookings` and signs in as `manager` using the configured password. The list includes customer contact details, services, dates, standing schedules, and shopping notes. It marks bookings that share a start time. The manager reviews the list for conflicts, including overlapping services and recurring visits, and contacts customers directly when changes are needed.
+The manager signs in as `manager` using the configured password. Open `/manager/studio/` for the Customer Studio and `/manager/bookings` for the original booking list. The staff studio automatically syncs website bookings into its Customers and Appointments screens. The list includes customer contact details, services, dates, standing schedules, and shopping notes. It marks bookings that share a start time. The manager reviews the list for conflicts, including overlapping services and recurring visits, and contacts customers directly when changes are needed.
 
 ## Assets
 

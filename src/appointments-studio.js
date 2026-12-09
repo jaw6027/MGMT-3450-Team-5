@@ -5,7 +5,7 @@ import { appointmentErrors, createAppointmentId, escapeHTML as esc } from './app
 export function createAppointmentStudioBridge({ getState, save, showFollowups, onTasksChanged }) {
   function listCustomers() {
     return (getState().contacts || []).filter(c => c && typeof c.id === 'string' && c.id.length > 0 && c.id.length <= 200
-      && typeof c.name === 'string' && c.name.trim() && c.name.length <= 100)
+      && typeof c.name === 'string' && c.name.trim() && c.name.length <= 161)
       .map(c => ({ id: c.id, name: c.name, email: typeof c.email === 'string' ? c.email : '' }));
   }
   const customer = id => listCustomers().find(c => c.id === id);

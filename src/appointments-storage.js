@@ -13,6 +13,9 @@ export function readAppointmentStore() {
       const saved = JSON.parse(raw);
       if (!isObject(saved) || saved.version !== 2 || !isObject(saved.dates)) throw new Error('Invalid appointment store');
       const store = emptyStore();
+      if (Array.isArray(saved.websiteBookings)) {
+        store.websiteBookings = saved.websiteBookings.filter(reference => typeof reference === 'string');
+      }
       const originals = new Map();
       let invalid = false;
       for (const [date, records] of Object.entries(saved.dates)) {
