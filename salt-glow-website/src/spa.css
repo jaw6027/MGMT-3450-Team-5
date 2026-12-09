@@ -1773,3 +1773,42 @@ form .checkbox-label { display:flex; flex-direction:row; align-items:center; gap
   .hero-stamp { width:105px; height:130px; }
   .hero-stamp .brand-logo { width:85px; height:85px; }
 }
+
+.email-inquiry {
+  grid-column: 1 / -1;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid #d8cebd;
+}
+.email-inquiry h3 {
+  font-size: clamp(30px, 5vw, 42px);
+  margin: 0;
+}
+.email-inquiry form {
+  max-width: 620px;
+}
+.email-inquiry fieldset {
+  border: 0;
+  padding: 0;
+  margin: 18px 0 0;
+  min-width: 0;
+}
+.email-inquiry .button {
+  margin-top: 0;
+}
+.inquiry-link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.inquiry-help,
+.inquiry-status {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--brown);
+}
+.inquiry-status[data-error] {
+  color: #873929;
+}
+.inquiry-status:empty {
+  display: none;
+}

@@ -16,7 +16,7 @@ const emailKey = email => typeof email === 'string' ? email.trim().toLowerCase()
 const referencePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const isWebsiteAppointment = appointment => appointment.id.startsWith('website-');
 
-export function startWebsiteSync({ apply, onStatus }) {
+export function startWebsiteSync({ apply, onInquiries, onStatus }) {
   let loading = false;
   async function refresh() {
     if (loading || document.hidden) return;
@@ -24,11 +24,12 @@ export function startWebsiteSync({ apply, onStatus }) {
     try {
       const response = await fetch('./api/bookings', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
       if (!response.ok) throw new Error('Website bookings are unavailable.');
-      const { bookings } = await response.json();
+      const { bookings, inquiries = [] } = await response.json();
       if (!Array.isArray(bookings)) throw new Error('Website booking response was invalid.');
-      onStatus(await apply(bookings) ? 'Website bookings sync automatically.' : 'Website bookings couldn’t be saved in this browser. Retrying automatically.');
+      if (Array.isArray(inquiries)) onInquiries(inquiries);
+      onStatus(await apply(bookings) ? 'Website bookings and inquiries sync automatically.' : 'Website bookings couldn’t be saved in this browser. Retrying automatically.');
     } catch {
-      onStatus('Website booking sync is unavailable. Retrying automatically.');
+      onStatus('Website sync is unavailable. Retrying automatically.');
     } finally {
       loading = false;
     }

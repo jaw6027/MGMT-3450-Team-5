@@ -56,6 +56,18 @@ Mount persistent storage and set `BOOKING_DATABASE` to an absolute file path on 
 
 The manager signs in as `manager` using the configured password. Open `/manager/studio/` for the Customer Studio and `/manager/bookings` for the original booking list. The staff studio automatically syncs website bookings into its Customers and Appointments screens. The list includes customer contact details, services, dates, standing schedules, and shopping notes. It marks bookings that share a start time. The manager reviews the list for conflicts, including overlapping services and recurring visits, and contacts customers directly when changes are needed.
 
+## Email inquiries
+
+The public Contact section has an inquiry form. Submissions are saved in the website database and appear under **Inquiries** in Customer Studio. Staff can read and reply to inquiries from there. The form works while the business is setting up an inbox.
+
+When the owner has an inbox, configure these settings on the booking server and restart it:
+
+- `INQUIRY_EMAIL_TO` is the owner’s business inbox.
+- `INQUIRY_EMAIL_FROM` is an email address on a sending domain verified in Resend.
+- `RESEND_API_KEY` is the server-side Resend credential.
+
+New inquiries are forwarded to that inbox with the visitor’s address as the reply-to. If forwarding is unavailable, the inquiry remains in Customer Studio. The downloadable HTML preview demonstrates the form without submitting any messages.
+
 ## Assets
 
 The supplied Salt Glow logo has a transparent background. Spa and service images are illustrative concepts, not verified photographs of the business or its equipment. Fonts are self-hosted; SIL Open Font License notices are included in `public/fonts/`.

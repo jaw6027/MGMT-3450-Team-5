@@ -1,4 +1,5 @@
 import "./spa.css";
+import { bindInquiryForm } from "./inquiry-form.js";
 import { bookingClock, frequencies, isFutureBooking, services, shoppingService } from "./booking-details.js";
 
 // CSS background URLs must resolve from the page, including on project sites.
@@ -44,7 +45,7 @@ document.querySelector("#app").innerHTML = `
     <section class="contact-details" aria-labelledby="connect-title">
       <span class="little-sun">${logo}</span>
       <h3 id="connect-title">Connect with us</h3>
-      <p>Follow Salt Glow or reach out with a question.</p>
+      <p>Follow Salt Glow or <a class="inquiry-link" href="#email-inquiry">send us an email inquiry</a>.</p>
       <ul class="social-links" role="list">
         ${socialProfiles.map(({ platform, handle, url, icon }) => `<li><a class="social-link" href="${url}" target="_blank" rel="noopener noreferrer">
           ${icon}<span><strong>${platform}</strong><small>${handle}</small></span>
@@ -53,12 +54,30 @@ document.querySelector("#app").innerHTML = `
       </ul>
       <p class="contact-fine">Our manager will contact you directly if there’s a scheduling issue.</p>
     </section>
+    <section class="email-inquiry" id="email-inquiry" aria-labelledby="inquiry-title">
+      <h3 id="inquiry-title">Send an email inquiry</h3>
+      <form id="inquiry-form" aria-labelledby="inquiry-title">
+        <p class="inquiry-help" id="inquiry-help">Leave your email address so the Salt Glow team can reply.</p>
+        <fieldset aria-describedby="inquiry-help">
+          <legend class="sr-only">Inquiry details</legend>
+          <div class="form-row">
+            <label>Name<input name="name" autocomplete="name" required maxlength="100"></label>
+            <label>Email address<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+          </div>
+          <label>Message<textarea name="message" rows="5" required maxlength="2000"></textarea></label>
+          <button type="submit" class="button button-brown">SEND INQUIRY ${arrow}</button>
+        </fieldset>
+        <p class="inquiry-status" role="status"></p>
+      </form>
+    </section>
   </section>
 </main>
 <footer class="site-footer"><div class="footer-top"><a class="wordmark" href="#home" aria-label="Salt Glow home">${logo}</a><p>A softer pace. A warmer welcome.<br>A little more glow.</p><a class="back-top" href="#home">BACK TO TOP <span>↑</span></a></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} Salt Glow. All rights reserved.</span><span>Made for moments of wellbeing.</span></div><p class="concept-note">Spa imagery is illustrative. Contact our team with questions about services.</p></footer>
 <dialog class="booking-dialog" id="booking-dialog" aria-labelledby="booking-title"><button class="dialog-close" aria-label="Close appointment planner">×</button><div id="booking-content"></div></dialog>
 <dialog class="ritual-dialog" id="ritual-dialog" aria-labelledby="ritual-title"><button class="dialog-close" aria-label="Close ritual details">×</button><div id="ritual-content"></div></dialog>
 <div class="spa-toast" role="status" aria-live="polite"></div>`;
+
+bindInquiryForm(document.querySelector("#inquiry-form"));
 
 const bookingDialog = document.querySelector("#booking-dialog");
 const ritualDialog = document.querySelector("#ritual-dialog");

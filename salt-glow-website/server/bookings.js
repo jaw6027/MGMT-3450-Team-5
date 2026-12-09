@@ -4,9 +4,10 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { frequencies, isFutureBooking, services, shoppingService } from "../src/booking-details.js";
 
+import { createInquiryStore } from "./inquiries.js";
+import { json, readJsonPost, referencePattern } from "./json-request.js";
+
 const serviceNames = new Set(services.map(({ title }) => title));
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const maxBodyBytes = 16_384;
 
 function bookingDetails(input) {
   if (!input || typeof input !== "object") return null;
@@ -32,11 +33,6 @@ function bookingDetails(input) {
     if (!booking.shoppingComments || booking.shoppingComments.length > 1000) return null;
   }
   return booking;
-}
-
-function json(response, status, body) {
-  response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-  response.end(JSON.stringify(body));
 }
 
 function escapeHTML(value) {
@@ -73,7 +69,7 @@ function showBookings(response, rows) {
     </html>`);
 }
 
-export function createBookingHandler({ database = ":memory:", managerPassword, serveStudio } = {}) {
+export function createBookingHandler({ database = ":memory:", managerPassword, serveStudio, sendInquiryEmail } = {}) {
   if (database !== ":memory:") mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(database);
   db.exec(`
@@ -84,6 +80,7 @@ export function createBookingHandler({ database = ":memory:", managerPassword, s
       details TEXT NOT NULL
     );
   `);
+  const inquiries = createInquiryStore(db, sendInquiryEmail);
   const insert = db.prepare("INSERT INTO bookings VALUES (?, ?, ?) ON CONFLICT(reference) DO NOTHING");
   const find = db.prepare("SELECT details FROM bookings WHERE reference = ?");
   const list = db.prepare("SELECT reference, slot, details FROM bookings ORDER BY slot, reference");
@@ -110,7 +107,10 @@ export function createBookingHandler({ database = ":memory:", managerPassword, s
       }
       if (studioFeed) {
         response.setHeader("X-Content-Type-Options", "nosniff");
-        return json(response, 200, { bookings: list.all().map(({ reference, details }) => ({ ...JSON.parse(details), reference })) });
+        return json(response, 200, {
+          bookings: list.all().map(({ reference, details }) => ({ ...JSON.parse(details), reference })),
+          inquiries: inquiries.list(),
+        });
       }
       if (studioPath) {
         if (pathname === "/manager/studio") {
@@ -123,34 +123,21 @@ export function createBookingHandler({ database = ":memory:", managerPassword, s
       return;
     }
 
-    if (pathname !== "/api/bookings") return next();
-    if (request.method !== "POST") {
-      response.setHeader("Allow", "POST");
-      return json(response, 405, { error: "Method not allowed." });
-    }
-    if (request.headers["content-type"]?.split(";")[0].trim() !== "application/json") {
-      return json(response, 415, { error: "Expected JSON." });
-    }
-    try {
-      const parts = [];
-      let length = 0;
-      for await (const chunk of request.iterator({ destroyOnReturn: false })) {
-        length += chunk.length;
-        if (length > maxBodyBytes) {
-          request.resume();
-          return json(response, 413, { error: "Booking details are too large." });
-        }
-        parts.push(chunk);
-      }
-      let input;
+    if (pathname === "/api/inquiries") {
       try {
-        input = JSON.parse(Buffer.concat(parts).toString("utf8"));
+        return await inquiries.submit(request, response);
       } catch {
-        return json(response, 400, { error: "Invalid booking details." });
+        return json(response, 503, { error: "Inquiry storage is temporarily unavailable." });
       }
+    }
+    if (pathname !== "/api/bookings") return next();
+    try {
+      const body = await readJsonPost(request, response, "Booking");
+      if (!body) return;
+      const { input } = body;
       const booking = bookingDetails(input);
       const reference = input?.id;
-      if (!booking || typeof reference !== "string" || !uuid.test(reference)) {
+      if (!booking || typeof reference !== "string" || !referencePattern.test(reference)) {
         return json(response, 400, { error: "Invalid booking details." });
       }
       const details = JSON.stringify(booking);

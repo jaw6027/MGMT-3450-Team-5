@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createBookingHandler } from "./bookings.js";
+import { createInquiryEmailSender } from "./inquiries.js";
 
 const managerPassword = process.env.BOOKING_MANAGER_PASSWORD;
 if (!managerPassword) throw new Error("Set BOOKING_MANAGER_PASSWORD before starting the booking server.");
@@ -15,7 +16,12 @@ if (database === ":memory:" || [dist, studioDist].some(root => resolve(database)
   throw new Error("BOOKING_DATABASE must point to a persistent file outside both web build directories.");
 }
 process.umask(0o077);
-const handleBookings = createBookingHandler({ database, managerPassword, serveStudio });
+const sendInquiryEmail = createInquiryEmailSender({
+  apiKey: process.env.RESEND_API_KEY,
+  from: process.env.INQUIRY_EMAIL_FROM,
+  to: process.env.INQUIRY_EMAIL_TO,
+});
+const handleBookings = createBookingHandler({ database, managerPassword, serveStudio, sendInquiryEmail });
 const types = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".png": "image/png", ".webp": "image/webp",
