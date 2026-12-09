@@ -8,7 +8,7 @@ BEFORE USING THESE DRAFTS
 - Use Salt Glow in these drafts; confirm final brand spelling with the group before publishing.
 - Square-bracketed PLACEHOLDER text identifies unconfirmed business details. Replace it with verified information before publishing.
 - Visuals are proposed concepts, not existing brand assets. Use approved assets or images with permission.
-- The welcome post has a planned time for manual sharing. The other two posts are unscheduled drafts. No prices, specific services, or health claims are supplied.
+- The welcome and audience question posts have planned times for manual sharing. The offering spotlight remains an unscheduled draft. No prices, specific services, or health claims are supplied.
 
 ----------------------------------------------------------------
 POST 1: Welcome to Salt Glow
@@ -30,25 +30,25 @@ Follow along and say hi!
 ----------------------------------------------------------------
 POST 2: Let's hear from you
 ID: salt-glow-ig-002
-Platform: Instagram | Format: Feed image | Status: Draft
-Schedule: Not scheduled
+Platform: Instagram | Format: Feed image | Status: Ready
+Planned for manual posting: Thursday, December 17, 2026 at 6:00 p.m. Pacific (PST)
 Goal: Invite audience input on future social content.
 
 INSTAGRAM CAPTION
-Let's get to know each other a little better. 💛
+We’d love to get to know you. What would you like to see next from Salt Glow? 🤍
 
-What would you like to see here: a closer look at Salt Glow, introductions to the people behind it, or answers to your questions?
+1. A closer look at what we offer
+2. Meet the team
+3. Your questions answered
 
-Share your pick in the comments, or tell us another idea. We'd love to hear from you!
+Drop your pick in the comments, or tell us what else you’d like to see.
 
-VISUAL IDEA
-A readable question graphic headed 'What would you like to see?' with three text options: 'A closer look,' 'Meet the people,' and 'Your questions answered.' [PLACEHOLDER: Apply approved brand colors, fonts, and logo once confirmed.]
+VISUAL
+Square ivory question graphic with brown serif type, a thin gold rule, and three numbered choices: A closer look, Meet the team, and Your questions answered.
+File: content/social-media/lets-hear-from-you.png
 
 CALL TO ACTION
-Share your pick in the comments, or tell us another idea.
-
-DETAILS TO CONFIRM
-- Brand colors, fonts, and logo
+Drop your pick in the comments, or tell us what else you’d like to see.
 
 ----------------------------------------------------------------
 POST 3: A closer look at Salt Glow

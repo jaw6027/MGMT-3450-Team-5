@@ -7,7 +7,7 @@
     "Use Salt Glow in these drafts; confirm final brand spelling with the group before publishing.",
     "Square-bracketed PLACEHOLDER text identifies unconfirmed business details. Replace it with verified information before publishing.",
     "Visuals are proposed concepts, not existing brand assets. Use approved assets or images with permission.",
-    "The welcome post has a planned time for manual sharing. The other two posts are unscheduled drafts. No prices, specific services, or health claims are supplied."
+    "The welcome and audience question posts have planned times for manual sharing. The offering spotlight remains an unscheduled draft. No prices, specific services, or health claims are supplied."
   ],
   "posts": [
     {
@@ -32,14 +32,13 @@
       "platform": "Instagram",
       "format": "Feed image",
       "goal": "Invite audience input on future social content.",
-      "status": "Draft",
-      "scheduled_at": null,
-      "caption": "Let's get to know each other a little better. 💛\n\nWhat would you like to see here: a closer look at Salt Glow, introductions to the people behind it, or answers to your questions?\n\nShare your pick in the comments, or tell us another idea. We'd love to hear from you!",
-      "visual_idea": "A readable question graphic headed 'What would you like to see?' with three text options: 'A closer look,' 'Meet the people,' and 'Your questions answered.' [PLACEHOLDER: Apply approved brand colors, fonts, and logo once confirmed.]",
-      "call_to_action": "Share your pick in the comments, or tell us another idea.",
-      "placeholders_to_confirm": [
-        "Brand colors, fonts, and logo"
-      ]
+      "status": "Ready",
+      "scheduled_at": "2026-12-17T18:00:00-08:00",
+      "caption": "We’d love to get to know you. What would you like to see next from Salt Glow? 🤍\n\n1. A closer look at what we offer\n2. Meet the team\n3. Your questions answered\n\nDrop your pick in the comments, or tell us what else you’d like to see.",
+      "visual_idea": "Square ivory question graphic with brown serif type, a thin gold rule, and three numbered choices: A closer look, Meet the team, and Your questions answered.",
+      "call_to_action": "Drop your pick in the comments, or tell us what else you’d like to see.",
+      "placeholders_to_confirm": [],
+      "asset_path": "content/social-media/lets-hear-from-you.png"
     },
     {
       "id": "salt-glow-ig-003",
