@@ -7,7 +7,7 @@
     "Use Salt Glow in these drafts; confirm final brand spelling with the group before publishing.",
     "Square-bracketed PLACEHOLDER text identifies unconfirmed business details. Replace it with verified information before publishing.",
     "Visuals are proposed concepts, not existing brand assets. Use approved assets or images with permission.",
-    "The welcome and audience question posts have planned times for manual sharing. The offering spotlight remains an unscheduled draft. No prices, specific services, or health claims are supplied."
+    "All three posts have planned times for manual sharing. The offering spotlight remains a draft until the offering and photo placeholders are resolved. No prices, specific services, or health claims are supplied."
   ],
   "posts": [
     {
@@ -48,15 +48,16 @@
       "format": "Feed image",
       "goal": "Introduce one verified offering and invite questions.",
       "status": "Draft",
-      "scheduled_at": null,
-      "caption": "Curious about Salt Glow? Let's take a closer look. ✨\n\nMeet [PLACEHOLDER: Confirmed product or service name].\n\n[PLACEHOLDER: Add a brief, verified description of what it is; omit prices and health claims.]\n\nWhat would you like to know? Leave a question in the comments!",
-      "visual_idea": "One clear image of the confirmed offering, paired with its name and minimal text. [PLACEHOLDER: Insert an approved photo of the confirmed offering and apply approved brand styling.] Avoid stock images that could misrepresent the business.",
-      "call_to_action": "What would you like to know? Leave a question in the comments!",
+      "scheduled_at": "2026-12-22T12:00:00-08:00",
+      "caption": "Here’s a closer look at [OFFERING NAME] at Salt Glow. 🤍\n\n[APPROVED ONE-SENTENCE DESCRIPTION OF WHAT IT IS AND WHAT TO EXPECT.]\n\nCurious about it? Ask us in the comments.",
+      "visual_idea": "Square ivory spotlight graphic with brown serif type and a thin gold line. Replace [APPROVED PHOTO] with an approved photo of the actual offering and [OFFERING NAME] with its confirmed name.",
+      "call_to_action": "Curious about it? Ask us in the comments.",
       "placeholders_to_confirm": [
-        "Product or service name and factual description",
-        "Approved offering photo and permission to use it",
-        "Brand colors, fonts, and logo"
-      ]
+        "Confirmed offering name",
+        "Approved one-sentence description of the offering and what to expect",
+        "Approved photo of the offering and permission to use it"
+      ],
+      "asset_path": "content/social-media/a-closer-look-at-salt-glow.png"
     }
   ]
 }
