@@ -7,7 +7,7 @@
     "Use Salt Glow in these drafts; confirm final brand spelling with the group before publishing.",
     "Square-bracketed PLACEHOLDER text identifies unconfirmed business details. Replace it with verified information before publishing.",
     "Visuals are proposed concepts, not existing brand assets. Use approved assets or images with permission.",
-    "These posts are unscheduled drafts. No prices, specific services, or health claims are supplied."
+    "The welcome post has a planned time for manual sharing. The other two posts are unscheduled drafts. No prices, specific services, or health claims are supplied."
   ],
   "posts": [
     {
@@ -17,15 +17,13 @@
       "platform": "Instagram",
       "format": "Feed image",
       "goal": "Introduce the brand and invite people to follow.",
-      "status": "Draft",
-      "scheduled_at": null,
-      "caption": "Hello and welcome to Salt Glow! We're happy you're here. ✨\n\n[PLACEHOLDER: Add one approved sentence explaining what Salt Glow offers and who it is for.]\n\nWe'd love for you to get to know us. Follow along and say hello in the comments!",
-      "visual_idea": "A simple welcome graphic with generous spacing, warm neutral colors, and the words 'Welcome to Salt Glow.' [PLACEHOLDER: Apply approved brand colors, fonts, and logo once confirmed.]",
-      "call_to_action": "Follow along and say hello in the comments!",
-      "placeholders_to_confirm": [
-        "Approved business introduction and intended audience",
-        "Brand colors, fonts, and logo"
-      ]
+      "status": "Ready",
+      "scheduled_at": "2026-12-15T12:00:00-08:00",
+      "caption": "Welcome to Salt Glow! We’re so glad you’re here. Follow along for a little inspiration to slow down and take care of yourself. And if you’re new here, say hi! 🤍",
+      "visual_idea": "Square welcome graphic with warm ivory paper texture, brown serif lettering, and a thin muted-gold rule.",
+      "call_to_action": "Follow along and say hi!",
+      "placeholders_to_confirm": [],
+      "asset_path": "content/social-media/welcome-to-salt-glow.png"
     },
     {
       "id": "salt-glow-ig-002",
