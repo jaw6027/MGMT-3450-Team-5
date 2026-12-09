@@ -33,10 +33,15 @@ test("spa home loads local photography, navigation, and all editorial sections",
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     await expect(page.locator(`#${id}`)).toBeVisible();
   }
-  await expect(page.locator("#contact a")).toHaveAttribute(
+  const social = page.getByRole("region", { name: "Connect with us" });
+  const instagram = social.getByRole("link", { name: /Instagram @saltglow661/ });
+  await expect(instagram).toBeVisible();
+  await expect(instagram.locator("svg")).toBeVisible();
+  await expect(instagram).toHaveAttribute(
     "href",
     "https://www.instagram.com/saltglow661/",
   );
+  await expect(instagram).toHaveAttribute("target", "_blank");
   expect(errors).toEqual([]);
 });
 

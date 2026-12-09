@@ -731,9 +731,43 @@ h2 {
   line-height: 1.9;
   margin-top: 13px !important;
 }
-.contact-details .text-link {
-  margin-top: 22px;
-  font-size: 9px;
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #d8cebd;
+  background: var(--ivory);
+  color: var(--brown);
+  text-decoration: none;
+}
+.social-link:hover {
+  border-color: var(--brown);
+}
+.social-link svg {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+}
+.social-link strong,
+.social-link small {
+  display: block;
+}
+.social-link strong {
+  font-size: 12px;
+}
+.social-link small {
+  color: var(--muted);
+  font-size: 11px;
 }
 .contact-details .contact-fine {
   font-size: 9px !important;
@@ -1419,6 +1453,10 @@ form > .button {
   .contact-details h3 {
     margin-top: 0;
     font-size: 32px;
+  }
+  .contact-details h3,
+  .contact-details > p:first-of-type {
+    margin-right: 85px;
   }
   .contact-details > p {
     max-width: 265px !important;

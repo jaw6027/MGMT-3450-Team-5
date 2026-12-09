@@ -5,6 +5,14 @@ import { bookingClock, frequencies, isFutureBooking, services, shoppingService }
 const image = (name) => new URL(`${import.meta.env.BASE_URL}images/spa/${name}`, document.baseURI).href;
 const arrow =
   '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.3"/></svg>';
+const socialProfiles = [
+  {
+    platform: "Instagram",
+    handle: "@saltglow661",
+    url: "https://www.instagram.com/saltglow661/",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',
+  },
+];
 const logo = `<img class="brand-logo" src="${image("salt-glow-logo.png")}" alt="Salt Glow — Salt + Light Therapy" width="1254" height="1254">`;
 const flower =
   '<svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width=".7"><ellipse cx="50" cy="50" rx="16" ry="43"/><ellipse cx="50" cy="50" rx="16" ry="43" transform="rotate(45 50 50)"/><ellipse cx="50" cy="50" rx="16" ry="43" transform="rotate(90 50 50)"/><ellipse cx="50" cy="50" rx="16" ry="43" transform="rotate(135 50 50)"/><circle cx="50" cy="50" r="9"/></g></svg>';
@@ -31,7 +39,21 @@ document.querySelector("#app").innerHTML = `
   <section class="services section-wrap" id="services" aria-labelledby="services-title"><div class="section-top"><div><p class="eyebrow">CARE, CURATED FOR YOU</p><h2 id="services-title">Find your <em>ritual.</em></h2></div><p>However you choose to unwind,<br>there’s a moment here for you.</p></div><div class="service-grid">${services.map((s, i) => `<article class="service-card"><button class="service-image service-image-${i}" data-service="${i}" aria-label="Explore ${s.title}"><span class="service-number">0${i + 1}</span><span class="service-image-arrow">${arrow}</span></button><p class="eyebrow">${s.category}</p><h3><button class="service-title" data-service="${i}">${s.title}</button></h3><p class="service-description">${s.description}</p><button class="text-link" data-service="${i}">EXPLORE RITUAL ${arrow}</button></article>`).join("")}</div><p class="service-note">Your experience is personal. Our team will confirm current treatments and availability with you.</p></section>
   <section class="philosophy" id="philosophy"><div class="philosophy-image"><img src="${image("retreat.webp")}" alt="Natural stone, soft light, and a still pool in a tranquil spa concept" loading="lazy" width="1536" height="1024"><span class="image-label">INSPIRED BY NATURE. CENTERED ON YOU.</span></div><div class="philosophy-copy"><p class="eyebrow">THE SALT GLOW WAY</p><h2>Less rush.<br>More <em>ritual.</em></h2><p>Sometimes, the most restorative thing you can do is give yourself permission to pause.</p><p>Here, we’re inspired by the quiet beauty of nature. The warmth of stone. The softness of linen. The feeling of being cared for. Every detail invites you to be present.</p><a class="text-link" href="#contact">LET’S FIND YOUR MOMENT ${arrow}</a>${flower}</div></section>
   <section class="pause-note section-wrap"><span class="eyebrow">A GENTLE REMINDER</span><p>You don’t have to do more.<br>Sometimes, you just have to <em>be.</em></p><span class="small-star">✧</span></section>
-  <section class="contact section-wrap" id="contact"><div><p class="eyebrow">YOUR NEXT MOMENT STARTS HERE</p><h2>A little time.<br><em>Just for you.</em></h2><p>Let the world wait a little. We’d love to help you find your perfect pause.</p><button class="button button-brown" data-book>BOOK AN APPOINTMENT ${arrow}</button></div><div class="contact-details"><span class="little-sun">${logo}</span><h3>Let’s connect.</h3><p>Have a question, or planning your first visit?<br>Start a conversation with our team.</p><a class="text-link" href="https://www.instagram.com/saltglow661/" target="_blank" rel="noopener noreferrer">@SALTGLOW661 ${arrow}<span class="sr-only"> (opens in a new tab)</span></a><p class="contact-fine">Our manager will contact you directly if there’s a scheduling issue.</p></div></section>
+  <section class="contact section-wrap" id="contact">
+    <div><p class="eyebrow">YOUR NEXT MOMENT STARTS HERE</p><h2>A little time.<br><em>Just for you.</em></h2><p>Let the world wait a little. We’d love to help you find your perfect pause.</p><button class="button button-brown" data-book>BOOK AN APPOINTMENT ${arrow}</button></div>
+    <section class="contact-details" aria-labelledby="connect-title">
+      <span class="little-sun">${logo}</span>
+      <h3 id="connect-title">Connect with us</h3>
+      <p>Follow Salt Glow or reach out with a question.</p>
+      <ul class="social-links" role="list">
+        ${socialProfiles.map(({ platform, handle, url, icon }) => `<li><a class="social-link" href="${url}" target="_blank" rel="noopener noreferrer">
+          ${icon}<span><strong>${platform}</strong><small>${handle}</small></span>
+          <span class="sr-only"> (opens in a new tab)</span>
+        </a></li>`).join("")}
+      </ul>
+      <p class="contact-fine">Our manager will contact you directly if there’s a scheduling issue.</p>
+    </section>
+  </section>
 </main>
 <footer class="site-footer"><div class="footer-top"><a class="wordmark" href="#home" aria-label="Salt Glow home">${logo}</a><p>A softer pace. A warmer welcome.<br>A little more glow.</p><a class="back-top" href="#home">BACK TO TOP <span>↑</span></a></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} Salt Glow. All rights reserved.</span><span>Made for moments of wellbeing.</span></div><p class="concept-note">Spa imagery is illustrative. Contact our team with questions about services.</p></footer>
 <dialog class="booking-dialog" id="booking-dialog" aria-labelledby="booking-title"><button class="dialog-close" aria-label="Close appointment planner">×</button><div id="booking-content"></div></dialog>
