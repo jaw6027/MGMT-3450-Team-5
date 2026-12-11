@@ -1,4 +1,5 @@
 import "./spa.css";
+import { dashboardMarkup, initDashboard } from "./dashboard.js";
 import { bindInquiryForm } from "./inquiry-form.js";
 import { bookingClock, frequencies, isFutureBooking, services, shoppingService } from "./booking-details.js";
 
@@ -26,11 +27,12 @@ document.querySelector("#app").innerHTML = `
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <a class="wordmark" href="#home" aria-label="Salt Glow home">${logo}</a>
-  <nav class="desktop-nav" aria-label="Main navigation"><a class="active" href="#home">Home</a><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+  <nav class="desktop-nav" aria-label="Main navigation"><a class="active" href="#home">Home</a><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a><a href="#dashboard">Dashboard</a></nav>
   <div class="header-actions"><button class="button button-outline header-book" data-book>BOOK AN APPOINTMENT ${arrow}</button><button class="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span></button></div>
-  <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden><a href="#home">Home</a><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a><button data-book>Book an appointment ${arrow}</button></nav>
+  <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden><a href="#home">Home</a><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a><a href="#dashboard">Dashboard</a><button data-book>Book an appointment ${arrow}</button></nav>
 </header>
 <main id="main">
+<div id="spa-content">
   <section class="hero" id="home" aria-labelledby="hero-title">
     <div class="hero-copy"><p class="eyebrow"><span></span> A LITTLE STILLNESS. A LITTLE SALT. A LOT OF YOU.</p><h1 id="hero-title">Elevate your<br><em>everyday.</em></h1><p class="hero-description">Step away from the everyday. Settle into a sanctuary of calm, where thoughtful care is all about you.</p><button class="button button-brown" data-book>BOOK AN APPOINTMENT ${arrow}</button><a class="hero-explore" href="#services"><span class="scroll-circle">↓</span> EXPLORE YOUR MOMENT</a><div class="hero-flower">${flower}</div></div>
     <div class="hero-visual"><img class="hero-image" src="${image("retreat.webp")}" alt="Warm travertine spa interior with a tranquil soaking pool, ivory linens, and candlelit alcoves" fetchpriority="high" width="1536" height="1024"><div class="image-wash"></div><div class="photo-caption"><span>A SOFTER PACE.<br>A DEEPER BREATH.</span><span class="caption-line"></span><span>SALT GLOW<br>THE ART OF WELLBEING</span></div><div class="hero-stamp"><span>PAUSE. BREATHE. BLOOM.</span>${logo}<small>FIND YOUR GLOW</small></div></div>
@@ -53,6 +55,7 @@ document.querySelector("#app").innerHTML = `
         </a></li>`).join("")}
       </ul>
       <p class="contact-fine">Our manager will contact you directly if there’s a scheduling issue.</p>
+      <a class="text-link studio-link" href="#dashboard">Explore the dashboard <span aria-hidden="true">→</span></a>
     </section>
     <section class="email-inquiry" id="email-inquiry" aria-labelledby="inquiry-title">
       <h3 id="inquiry-title">Send an email inquiry</h3>
@@ -71,6 +74,8 @@ document.querySelector("#app").innerHTML = `
       </form>
     </section>
   </section>
+</div>
+${dashboardMarkup}
 </main>
 <footer class="site-footer"><div class="footer-top"><a class="wordmark" href="#home" aria-label="Salt Glow home">${logo}</a><p>A softer pace. A warmer welcome.<br>A little more glow.</p><a class="back-top" href="#home">BACK TO TOP <span>↑</span></a></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} Salt Glow. All rights reserved.</span><span>Made for moments of wellbeing.</span></div><p class="concept-note">Spa imagery is illustrative. Contact our team with questions about services.</p></footer>
 <dialog class="booking-dialog" id="booking-dialog" aria-labelledby="booking-title"><button class="dialog-close" aria-label="Close appointment planner">×</button><div id="booking-content"></div></dialog>
@@ -347,7 +352,7 @@ if ("IntersectionObserver" in window) {
   const navObserver = new IntersectionObserver(
     (entries) =>
       entries.forEach((entry) => {
-        if (entry.isIntersecting)
+        if (entry.isIntersecting && location.hash !== "#dashboard")
           document
             .querySelectorAll(".desktop-nav a")
             .forEach((a) =>
@@ -360,3 +365,5 @@ if ("IntersectionObserver" in window) {
     navObserver.observe(document.getElementById(id)),
   );
 }
+
+initDashboard(showDialog);
