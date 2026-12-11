@@ -48,7 +48,7 @@ export function importWebsiteBookings(bookings, { contacts, saveContacts, refres
   let imported = 0;
   for (const booking of bookings) {
     if (!booking || typeof booking.reference !== 'string' || !referencePattern.test(booking.reference)) continue;
-    const { reference, date, time, service, email, phone, firstName, lastName, frequency, shoppingComments } = booking;
+    const { reference, date, time, service, email, phone, firstName, lastName, frequency, shoppingComments, appointmentPreferences, referralSource } = booking;
     const emailAddress = emailKey(email);
     const id = 'website-' + reference;
     if (importedReferences.has(reference) || occupied.has(id) || !emailAddress
@@ -61,13 +61,21 @@ export function importWebsiteBookings(bookings, { contacts, saveContacts, refres
     const existing = matching.find(contact => contact.id.startsWith('website-customer-'))
       ?? (matching.length === 1 ? matching[0] : undefined);
     const customerId = existing?.id ?? 'website-customer-' + reference;
-    const notes = typeof shoppingComments === 'string' ? shoppingComments.trim().slice(0, 1000) : '';
+    const shopping = typeof shoppingComments === 'string' ? shoppingComments.trim().slice(0, 1000) : '';
+    const preferences = typeof appointmentPreferences === 'string' ? appointmentPreferences.trim().slice(0, 500) : '';
+    const source = typeof referralSource === 'string' ? referralSource.trim().slice(0, 80) : '';
     const appointment = normalizeAppointment({
       id, guest: name.slice(0, 100), date, time, service: services.get(service), status: 'Confirmed',
       firstVisit: !existing, standing: frequencies.get(frequency) ?? '',
-      summary: notes.slice(0, 150) || 'Booked on the spa website',
-      notes: [notes, `Booking reference: ${reference}`, `Booking contact: ${phone} · ${email}`].filter(Boolean).join('\n'),
-      preparationNeeded: Boolean(notes), prepared: false, customerId,
+      summary: (preferences || shopping).slice(0, 150) || 'Booked on the spa website',
+      notes: [
+        shopping,
+        preferences && `Appointment preferences: ${preferences}`,
+        source && `Heard about Salt Glow through: ${source}`,
+        `Booking reference: ${reference}`,
+        `Booking contact: ${phone} · ${email}`,
+      ].filter(Boolean).join('\n'),
+      preparationNeeded: Boolean(preferences || shopping), prepared: false, customerId,
     }, date);
     if (!appointment) continue;
 

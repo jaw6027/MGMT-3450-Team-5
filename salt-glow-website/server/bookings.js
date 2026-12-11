@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { frequencies, isFutureBooking, services, shoppingService } from "../src/booking-details.js";
+import { frequencies, isFutureBooking, referralSources, services, shoppingService } from "../src/booking-details.js";
 
 import { createInquiryStore } from "./inquiries.js";
 import { json, readJsonPost, referencePattern } from "./json-request.js";
@@ -32,6 +32,11 @@ function bookingDetails(input) {
     booking.shoppingComments = text("shoppingComments");
     if (!booking.shoppingComments || booking.shoppingComments.length > 1000) return null;
   }
+  const appointmentPreferences = text("appointmentPreferences");
+  const referralSource = text("referralSource");
+  if (appointmentPreferences.length > 500 || (referralSource && !referralSources.includes(referralSource))) return null;
+  if (appointmentPreferences) booking.appointmentPreferences = appointmentPreferences;
+  if (referralSource) booking.referralSource = referralSource;
   return booking;
 }
 
@@ -44,11 +49,11 @@ function escapeHTML(value) {
 function showBookings(response, rows) {
   const counts = new Map();
   for (const { slot } of rows) counts.set(slot, (counts.get(slot) ?? 0) + 1);
-  const headings = ["Date and time", "Service", "Customer", "Phone", "Email", "Schedule", "Shopping notes", "Booking reference"];
+  const headings = ["Date and time", "Service", "Customer", "Phone", "Email", "Schedule", "Shopping notes", "Appointment preferences", "How the guest heard about us", "Booking reference"];
   const bookings = rows.map(({ reference, slot, details }) => {
-    const { date, time, service, firstName, lastName, phone, email, frequency, shoppingComments } = JSON.parse(details);
+    const { date, time, service, firstName, lastName, phone, email, frequency, shoppingComments, appointmentPreferences = "", referralSource = "" } = JSON.parse(details);
     const when = `${date} ${time}${counts.get(slot) > 1 ? " (same start time as another booking)" : ""}`;
-    const cells = [when, service, `${firstName} ${lastName}`, phone, email, frequencies[frequency] ?? "One-time", shoppingComments, reference];
+    const cells = [when, service, `${firstName} ${lastName}`, phone, email, frequencies[frequency] ?? "One-time", shoppingComments, appointmentPreferences, referralSource, reference];
     return `<tr>${cells.map((value) => `<td>${escapeHTML(value)}</td>`).join("")}</tr>`;
   }).join("");
   response.writeHead(200, {

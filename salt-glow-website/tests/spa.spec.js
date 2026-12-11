@@ -142,6 +142,8 @@ test('shopping notes and a standing schedule are included with customer contact 
   await dialog.getByRole('button',{name:'Confirm booking'}).click();
   await expect(notes).toBeFocused();
   await notes.fill('Wedding guest outfit; neutral colors and relaxed tailoring.');
+  await dialog.getByLabel('Appointment preferences (optional)').fill('A quiet visit with time to browse');
+  await dialog.getByLabel('How did you hear about us? (optional)').selectOption('Instagram');
   await dialog.getByRole('checkbox',{name:'Make this a standing appointment'}).check();
   await dialog.getByRole('combobox', { name:'How often?', exact:true }).selectOption('fortnightly');
   expect(await dialog.evaluate(el=>el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -152,7 +154,7 @@ test('shopping notes and a standing schedule are included with customer contact 
   expect((await request.get("/manager/bookings")).status()).toBe(401);
   const bookings = await managerBookings(request);
   const row = bookings.split("</tr>").find(row => row.includes(reference));
-  for (const value of ["Taylor Morgan", "+1 (661) 555-0123", "taylor@example.com", "Private Shopping Experience", "11:15", "Every two weeks", "Wedding guest outfit"]) {
+  for (const value of ["Taylor Morgan", "+1 (661) 555-0123", "taylor@example.com", "Private Shopping Experience", "11:15", "Every two weeks", "Wedding guest outfit", "A quiet visit with time to browse", "Instagram"]) {
     expect(row).toContain(value);
   }
 

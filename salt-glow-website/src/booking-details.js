@@ -19,6 +19,15 @@ export const services = [
   },
 ];
 
+export const referralSources = [
+  "Instagram",
+  "Other social media",
+  "Friend or family",
+  "Online search",
+  "Local event or business",
+  "Other",
+];
+
 export const shoppingService = "Private Shopping Experience";
 export const frequencies = {
   weekly: "Every week",

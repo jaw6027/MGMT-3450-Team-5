@@ -1,7 +1,7 @@
 import "./spa.css";
 import { dashboardMarkup, initDashboard } from "./dashboard.js";
 import { bindInquiryForm } from "./inquiry-form.js";
-import { bookingClock, frequencies, isFutureBooking, services, shoppingService } from "./booking-details.js";
+import { bookingClock, frequencies, isFutureBooking, referralSources, services, shoppingService } from "./booking-details.js";
 
 // CSS background URLs must resolve from the page, including on project sites.
 const image = (name) => new URL(`${import.meta.env.BASE_URL}images/spa/${name}`, document.baseURI).href;
@@ -35,7 +35,7 @@ document.querySelector("#app").innerHTML = `
 <main id="main">
 <div id="spa-content">
   <section class="hero" id="home" aria-labelledby="hero-title">
-    <div class="hero-copy"><p class="eyebrow"><span></span> A LITTLE STILLNESS. A LITTLE SALT. A LOT OF YOU.</p><h1 id="hero-title">Elevate your<br><em>everyday.</em></h1><p class="hero-description">Step away from the everyday. Settle into a sanctuary of calm, where thoughtful care is all about you.</p><button class="button button-brown" data-book>BOOK AN APPOINTMENT ${arrow}</button><a class="hero-explore" href="#services"><span class="scroll-circle">↓</span> EXPLORE YOUR MOMENT</a><div class="hero-flower">${flower}</div></div>
+    <div class="hero-copy"><p class="eyebrow"><span></span> A LITTLE STILLNESS. A LITTLE SALT. A LOT OF YOU.</p><h1 id="hero-title">Elevate your<br><em>everyday.</em></h1><p class="hero-description">A Bakersfield wellness boutique with the hospitality of a luxury spa and the personal attention of a private stylist.</p><button class="button button-brown" data-book>BOOK AN APPOINTMENT ${arrow}</button><a class="hero-explore" href="#services"><span class="scroll-circle">↓</span> EXPLORE YOUR MOMENT</a><div class="hero-flower">${flower}</div></div>
     <div class="hero-visual"><img class="hero-image" src="${image("retreat.webp")}" alt="Warm travertine spa interior with a tranquil soaking pool, ivory linens, and candlelit alcoves" fetchpriority="high" width="1536" height="1024"><div class="image-wash"></div><div class="photo-caption"><span>A SOFTER PACE.<br>A DEEPER BREATH.</span><span class="caption-line"></span><span>SALT GLOW<br>THE ART OF WELLBEING</span></div><div class="hero-stamp"><span>PAUSE. BREATHE. BLOOM.</span>${logo}<small>FIND YOUR GLOW</small></div></div>
   </section>
   <div class="ritual-strip" aria-label="Our approach"><span>Thoughtful care</span><i>✧</i><span>Natural inspiration</span><i>✧</i><span>Space to slow down</span><i>✧</i><span>Made for your moment</span></div>
@@ -125,9 +125,9 @@ function openBooking(service = "") {
   document.querySelector("#booking-content").innerHTML = `
     <p class="eyebrow">MAKE ROOM FOR YOU</p>
     <h2 id="booking-title">Plan your <em>pause.</em></h2>
-    <p class="dialog-intro">Choose your service and appointment time. If there’s a scheduling issue, our manager will contact you directly using the details you provide.</p>
+    <p class="dialog-intro">Choose a service and tell us how we can personalize your visit. Our team will contact you with location details or any scheduling changes.</p>
     <form id="appointment-form">
-      <fieldset class="booking-section"><legend>Your details</legend>
+      <fieldset class="booking-section"><legend>Guest information</legend>
         <div class="form-row">
           <label for="first-name">First name<input id="first-name" name="firstName" autocomplete="given-name" required maxlength="80"></label>
           <label for="last-name">Last name<input id="last-name" name="lastName" autocomplete="family-name" required maxlength="80"></label>
@@ -147,6 +147,10 @@ function openBooking(service = "") {
         </div>
         <p class="field-help">Appointment times are in Pacific Time.</p>
       </fieldset>
+      <fieldset class="booking-section"><legend>Make it yours</legend>
+        <label for="appointment-preferences">Appointment preferences (optional)<textarea id="appointment-preferences" name="appointmentPreferences" rows="3" maxlength="500" aria-describedby="appointment-preferences-help"></textarea></label>
+        <p class="field-help" id="appointment-preferences-help">Share anything that would make this visit more comfortable, such as a quiet session, lighting preferences, or a special occasion.</p>
+      </fieldset>
       <div class="standing-option">
         <label class="checkbox-label" for="standing-appointment"><input id="standing-appointment" type="checkbox" name="standing" aria-controls="standing-fields" aria-describedby="standing-help"><span>Make this a standing appointment</span></label>
         <p class="field-help" id="standing-help">Book a recurring visit at the same time.</p>
@@ -155,8 +159,11 @@ function openBooking(service = "") {
           <p class="field-help">The date above is your first visit. Our manager will contact you if any recurring visits need to change.</p>
         </div>
       </div>
+      <fieldset class="booking-section"><legend>How you found us</legend>
+        <label for="referral-source">How did you hear about us? (optional)<select id="referral-source" name="referralSource"><option value="">Select an option</option>${referralSources.map(source => `<option>${source}</option>`).join("")}</select></label>
+      </fieldset>
       <button class="button button-brown" type="submit">CONFIRM BOOKING ${arrow}</button>
-      <p class="form-fine">Salt Glow uses your contact details to manage your booking.</p>
+      <p class="form-fine">Salt Glow uses your contact details to manage your booking and your preferences to prepare for your visit.</p>
       <p id="booking-status" role="alert" hidden></p>
     </form>`;
   const form = document.querySelector("#appointment-form");
