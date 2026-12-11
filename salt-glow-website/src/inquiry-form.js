@@ -1,8 +1,7 @@
-export function bindInquiryForm(form) {
+export function bindInquiryForm(form, preview) {
   const fields = form.querySelector("fieldset");
   const submit = form.querySelector('[type="submit"]');
   const status = form.querySelector('[role="status"]');
-  const preview = location.protocol === "file:";
   let attempt;
   if (preview) form.querySelector(".inquiry-help").textContent = "Preview only. This form won’t send or save your message.";
 

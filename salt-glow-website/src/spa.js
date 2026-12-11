@@ -5,6 +5,7 @@ import { bookingClock, frequencies, isFutureBooking, services, shoppingService }
 
 // CSS background URLs must resolve from the page, including on project sites.
 const image = (name) => new URL(`${import.meta.env.BASE_URL}images/spa/${name}`, document.baseURI).href;
+const previewMode = location.protocol === "file:" || import.meta.env?.MODE === "github-pages";
 const arrow =
   '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.3"/></svg>';
 const socialProfiles = [
@@ -82,7 +83,7 @@ ${dashboardMarkup}
 <dialog class="ritual-dialog" id="ritual-dialog" aria-labelledby="ritual-title"><button class="dialog-close" aria-label="Close ritual details">×</button><div id="ritual-content"></div></dialog>
 <div class="spa-toast" role="status" aria-live="polite"></div>`;
 
-bindInquiryForm(document.querySelector("#inquiry-form"));
+bindInquiryForm(document.querySelector("#inquiry-form"), previewMode);
 
 const bookingDialog = document.querySelector("#booking-dialog");
 const ritualDialog = document.querySelector("#ritual-dialog");
@@ -175,7 +176,7 @@ function openBooking(service = "") {
   form.addEventListener("input", () => {
     for (const field of [form.elements.firstName, form.elements.lastName, form.elements.phone, form.elements.date, form.elements.time, form.elements.shoppingComments]) field.setCustomValidity("");
   });
-  if (location.protocol === "file:") {
+  if (previewMode) {
     form.querySelector(".form-fine").textContent = "Preview only. No appointment will be booked and no details will be sent.";
   }
   form.addEventListener("submit", confirmBooking);
@@ -223,9 +224,8 @@ async function confirmBooking(e) {
   bookingDialog.addEventListener("cancel", preventClose);
   submit.textContent = "Confirming…";
   try {
-    const preview = location.protocol === "file:";
     let reference = "PREVIEW";
-    if (!preview) {
+    if (!previewMode) {
       let attempt = bookingAttempts.get(form);
       if (attempt?.signature !== signature) {
         attempt = { id: crypto.randomUUID(), signature };
@@ -241,7 +241,7 @@ async function confirmBooking(e) {
       if (result.reference !== attempt.id) throw new Error("Booking receipt was missing.");
       reference = result.reference;
     }
-    showBookingConfirmation(details, reference, preview);
+    showBookingConfirmation(details, reference, previewMode);
   } catch {
     status.textContent = "We couldn’t confirm your booking. Your details are still here. Please try again.";
     status.hidden = false;
