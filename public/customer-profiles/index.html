@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guest profiles · Salt Glow</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#283f36;font:15px/1.5 system-ui}
+header{background:#233c33;color:white;padding:20px 6%;letter-spacing:4px;font:22px Georgia}
+main{max-width:1150px;margin:auto;padding:32px 5%}
+h1,h2,h3{font:normal 42px Georgia;margin:8px 0 20px}h2{font-size:32px}h3{font-size:23px;margin:20px 0 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small,dt{font:600 11px system-ui;text-transform:uppercase;letter-spacing:1.4px;color:#73543f}
+header small{color:#efdbc8}
+.grid{display:grid;grid-template-columns:31% 1fr;gap:24px;margin-top:20px}
+aside,article,dialog{background:white;border:1px solid #e5e1d6;border-radius:18px;padding:24px;min-width:0;color:inherit}
+aside{padding:15px;align-self:start}
+button,input,select,textarea{font:inherit;border:1px solid #d8dcd3;border-radius:9px;padding:10px 13px;background:white;color:inherit;max-width:100%}
+button{cursor:pointer}button:hover{box-shadow:0 0 0 2px #acbcb0}
+.primary{background:#294b40;color:white;border:none;padding:13px 20px}
+input,select,textarea{width:100%;margin:5px 0 10px}
+#list button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:none;margin-top:5px;overflow-wrap:anywhere}
+#list [aria-pressed=true]{background:#e6eee6}
+i{background:#f2e1d1;border-radius:50%;font:17px Georgia;padding:12px;flex:none}
+.sub,footer{color:#607169;font-size:13px}
+dl,.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+dd{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+article{overflow-wrap:anywhere}
+.summary{background:#f9f1e7;padding:16px;border-radius:12px}
+.visit{padding:12px 0;border-top:1px solid #eee}
+dialog{width:590px}dialog::backdrop{background:#192c2588}
+[type=checkbox]{width:auto}footer{margin-top:20px}
+@media(max-width:750px){.grid,dl,.fields{grid-template-columns:1fr}#list{max-height:175px;overflow:auto}h1{font-size:34px}article{padding:17px}header small{font-size:10px}input,select,textarea{font-size:16px}}
+</style>
+<header class="row">SALT GLOW <small>Customer Studio</small></header>
+<main>
+<div class="row"><div><small>Guest directory</small><h1>Customer profiles</h1></div><button class="primary" id="add">＋ Add guest</button></div>
+<div class="grid">
+<aside><input type="search" id="search" aria-label="Search guests" placeholder="Name, email or phone">
+<select id="source" aria-label="Filter by discovery source"></select>
+<div id="count" class="sub" aria-live="polite"></div><div id="list"></div></aside>
+<article id="profile" aria-live="polite"></article>
+</div>
+<footer>Class demo · Fictional guests only. Changes stay in this browser. Visit history uses sample appointments.</footer>
+</main>
+<dialog aria-labelledby="title"><form><h2 id="title"></h2><div class="fields"></div>
+<label><input type="checkbox" name="consent"> Marketing permission recorded</label>
+<p role="alert"></p><div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Save profile</button></div></form></dialog>
+<script>
+// Replace this demo data with state.contacts and the schedule's appointment array at integration.
+// Keep customerId stable. Never match guests by display name.
+const sources=['Unknown','Instagram','Facebook','Google','Friend or family','Partner referral','Local event','Website','Walk-in','Other']
+const fields=[
+ ['name','Full name'],['stage','Status',['New inquiry','Interested','Follow-up','Customer']],
+ ['email','Email','email'],['phone','Phone','tel'],
+ ['preferred','Preferred contact',['No preference','Text','Email','Phone call']],
+ ['interest','Experience or interest'],['preferences','Guest preferences','textarea'],
+ ['shopping','Shopping style, size or occasion','textarea'],
+ ['source','How they found us',sources],['referral','Campaign or referral details'],
+ ['notes','Staff notes','textarea']
+]
+const sample=[
+ {id:'a',name:'Clara Reed',stage:'Customer',email:'clara@example.com',phone:'661-555-0142',preferred:'Text',interest:'Private shopping',preferences:'Weekday mornings. Prefers a quiet welcome.',shopping:'Soft neutrals, size M. Looking for a linen dress for a spring wedding.',source:'Instagram',referral:'Spring boutique preview',notes:'Set aside a few gold accessories.',consent:true},
+ {id:'b',name:'Naomi Park',stage:'Customer',interest:'Salt cave',preferences:'Seat near entrance',source:'Friend or family'},
+ {id:'c',name:'Iris Lane',stage:'New inquiry',interest:'LightStim',source:'Google'},
+ {id:'d',name:'Maya Brooks',stage:'Interested',interest:'Private shopping',source:'Local event'}
+]
+const appointments=[
+ {customerId:'a',date:'2026-03-12',time:'10:00',service:'Private Shopping Experience',status:'Completed'},
+ {customerId:'a',date:'2026-02-18',time:'11:30',service:'Salt Cave Session',status:'Completed'},
+ {customerId:'b',date:'2026-03-03',time:'09:00',service:'Salt Cave Session',status:'Completed'},
+ {customerId:'a',date:'2026-02-20',time:'13:00',service:'Private LightStim',status:'Cancelled'}
+]
+const $=selector=>document.querySelector(selector)
+const escapeText=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const key='salt-glow.profiles.demo.v1'
+let guests=sample,selected,editing
+try{guests=JSON.parse(localStorage.getItem(key))??sample}catch{}
+const source=$('#source'),search=$('#search'),form=$('form'),dialog=$('dialog')
+source.add(new Option('All sources',''))
+sources.forEach(s=>source.add(new Option(s,s)))
+function render(){
+ const query=search.value.trim().toLowerCase()
+ const matches=guests.filter(g=>(!source.value||source.value===g.source)&&
+ [g.name,g.email,g.phone].some(v=>(v||'').toLowerCase().includes(query)))
+ const guest=matches.find(g=>g.id===selected)||matches[0]
+ selected=guest?.id
+ $('#count').textContent=matches.length+' of '+guests.length+' guests'
+ $('#list').replaceChildren()
+ for(const g of matches){
+  const b=document.createElement('button')
+  b.setAttribute('aria-pressed',String(selected===g.id))
+  const initials=g.name.split(/\s+/).slice(0,2).map(w=>w[0]).join('')
+  b.innerHTML='<i aria-hidden="true">'+escapeText(initials)+'</i><span><b>'+escapeText(g.name)+'</b><br><span class="sub">'+escapeText(g.interest||g.stage)+'</span></span>'
+  b.onclick=()=>{selected=g.id;render();$('#list [aria-pressed=true]').focus()}
+  $('#list').append(b)
+ }
+ const panel=$('#profile')
+ if(!guest){panel.textContent='No guests match. Try another name or clear the source filter.';return}
+ const visits=appointments.filter(a=>a.customerId===guest.id&&a.status==='Completed')
+ .sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))
+ const date=a=>new Date(a.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})
+ const item=(label,value)=>'<div><dt>'+label+'</dt><dd>'+escapeText(value||'—')+'</dd></div>'
+ const details=(start,end)=>fields.slice(start,end).map(([k,label])=>item(label,guest[k])).join('')
+ panel.innerHTML='<div class="row"><small>'+escapeText(guest.stage)+'</small><button id="edit">Edit profile</button></div><h2>'+escapeText(guest.name)+'</h2>'+
+ '<dl>'+details(2,5)+item('Marketing permission',guest.consent?'Recorded':'Not recorded')+'</dl>'+
+ '<dl class="summary">'+details(5,8)+details(10,11)+'</dl><dl>'+details(8,10)+'</dl>'+
+ '<h3>Visit history ('+visits.length+')</h3>'+
+ (visits.map(a=>'<div class="row visit"><b>'+escapeText(a.service)+'</b><span class="sub">'+date(a)+' · '+escapeText(a.time)+' · Completed</span></div>').join('')||'No completed visits yet.')
+ $('#edit').onclick=()=>openEditor(guest)
+}
+function openEditor(g={}){
+ editing=g.id
+ $('#title').textContent=editing?'Edit profile':'Add guest'
+ $('.fields').replaceChildren()
+ for(const [key,label,type] of fields){
+  const wrapper=document.createElement('label')
+  wrapper.textContent=label+(key==='name'?' *':'')
+  const input=document.createElement(Array.isArray(type)?'select':type==='textarea'?'textarea':'input')
+  if(Array.isArray(type))type.forEach(v=>input.add(new Option(v,v)))
+  else{if(type!=='textarea')input.type=type||'text';input.maxLength=key==='name'?100:key==='interest'?150:500}
+  input.name=key
+  input.required=key==='name'
+  input.value=g[key]??input.value
+  wrapper.append(input)
+  $('.fields').append(wrapper)
+ }
+ form.elements.consent.checked=!!g.consent
+ $('[role=alert]').textContent=''
+ dialog.showModal()
+ dialog.scrollTop=0
+}
+form.onsubmit=e=>{
+ e.preventDefault()
+ const data=new FormData(form)
+ const record={...guests.find(g=>g.id===editing),id:editing||crypto.randomUUID(),consent:data.has('consent')}
+ for(const [k] of fields)record[k]=data.get(k).trim()
+ if(!record.name){form.elements.name.value='';form.reportValidity();return}
+ const next=editing?guests.map(g=>g.id===editing?record:g):[record,...guests]
+ try{localStorage.setItem(key,JSON.stringify(next))}catch{$('[role=alert]').textContent='Storage unavailable. Changes were not saved.';return}
+ guests=next
+ selected=record.id
+ search.value=source.value=''
+ dialog.close()
+ render()
+}
+$('#add').onclick=()=>openEditor()
+$('#cancel').onclick=()=>dialog.close()
+search.oninput=source.onchange=render
+render()
+</script></html>
